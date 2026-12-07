@@ -98,7 +98,7 @@ Item {
             selectByMouse: true
             onAccepted: root.submit()
             Keys.onTabPressed: event => { timeEntry.forceActiveFocus(); event.accepted = true; }
-            Keys.onEscapePressed: ShellState.collapse() // one Esc closes it, typing or not
+            Keys.onEscapePressed: ShellState.stepBack(root.output) // one Esc, typing or not
             StyledText {
                 visible: entry.text === ""
                 anchors.verticalCenter: parent.verticalCenter
@@ -147,7 +147,7 @@ Item {
                 }
                 onAccepted: root.submit()
                 Keys.onBacktabPressed: event => { entry.forceActiveFocus(); event.accepted = true; }
-                Keys.onEscapePressed: ShellState.collapse()
+                Keys.onEscapePressed: ShellState.stepBack(root.output)
             }
             StyledText {
                 anchors.centerIn: parent

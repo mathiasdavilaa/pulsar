@@ -32,7 +32,16 @@ Singleton {
     // stray click outside never dismisses them: they close through their own buttons.
     readonly property var requests: ["approval", "auth", "consent"]
     property bool pinned: false
+
+    // Panels are a stack: opening one from another keeps the one underneath (control
+    // center → settings → wallpaper picker); Esc and the back button return to it.
+    // Requests never go on it or under it.
+    property var stack: []
     function open(output, v) {
+        if (expanded === output && view !== v && !requests.includes(v) && !requests.includes(view))
+            stack = stack.concat([view]);
+        else if (expanded !== output || requests.includes(v))
+            stack = [];
         view = v;
         expanded = output;
         pinned = !requests.includes(v);
@@ -41,10 +50,29 @@ Singleton {
     function openPinned(output, v) {
         open(output, v);
     }
+    // back to the panel underneath; false when there is none
+    function back(output) {
+        if (expanded !== output || stack.length === 0)
+            return false;
+        const v = stack[stack.length - 1];
+        stack = stack.slice(0, -1);
+        view = v;
+        pinned = !requests.includes(v);
+        return true;
+    }
+    // Esc: back one panel (and the island closes a second later unless the pointer is
+    // on it: steppedBack), or close when nothing is underneath
+    signal steppedBack(string output)
+    function stepBack(output) {
+        if (back(output))
+            steppedBack(output);
+        else
+            collapse();
+    }
 
     function toggle(output, v) {
         if (expanded === output && view === v)
-            expanded = "";
+            collapse();
         else
             open(output, v);
     }
@@ -56,6 +84,7 @@ Singleton {
     function collapse() {
         expanded = "";
         pinned = false;
+        stack = [];
     }
 
     function focusedOutput() {

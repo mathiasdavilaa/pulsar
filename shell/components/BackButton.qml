@@ -2,7 +2,8 @@ import QtQuick
 import qs.config
 import qs.services
 
-// Tonal round chevron that takes a notch panel back to the dashboard.
+// Tonal round chevron: back to the panel underneath (ShellState.stack), or to the
+// dashboard when it was opened on its own.
 MouseArea {
     id: root
     required property string output
@@ -11,7 +12,7 @@ MouseArea {
     implicitHeight: 28
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onClicked: ShellState.open(output, "dashboard")
+    onClicked: ShellState.back(output) || ShellState.open(output, "dashboard")
 
     Rectangle {
         anchors.fill: parent

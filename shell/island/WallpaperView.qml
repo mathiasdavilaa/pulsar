@@ -11,6 +11,8 @@ import qs.services
 Item {
     id: win
 
+    property string output // the monitor it's on (Esc steps back through ShellState.stack there)
+
     readonly property int gap: 10
     readonly property int cell: 108
     readonly property int columns: 7
@@ -56,7 +58,7 @@ Item {
 
             Keys.onReturnPressed: grid.applyCurrent()
             Keys.onEnterPressed: grid.applyCurrent()
-            Keys.onEscapePressed: ShellState.collapse()
+            Keys.onEscapePressed: ShellState.stepBack(win.output)
 
             function applyCurrent() {
                 if (currentItem)

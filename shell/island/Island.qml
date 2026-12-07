@@ -72,8 +72,6 @@ PanelWindow {
             auth: authView,
             consent: consentView
         })
-    // panels opened from the dashboard: Esc goes back to it instead of closing
-    readonly property bool inPanel: ["sound", "bluetooth", "power", "network", "clock", "reminders", "notifications", "agents", "settings"].includes(stage)
     readonly property Item expandedView: views[stage] ?? null
 
     screen: modelData
@@ -434,18 +432,22 @@ PanelWindow {
         height: surface.body.height
         clip: true
 
-        // Esc that a text field let through: stop typing and go back to the control
-        // center (the dashboard); from there the usual rules close it
+        // Esc that a text field let through: stop typing and step back to the panel
+        // underneath, if any (it doesn't close: one more Esc does)
         Keys.onEscapePressed: event => {
             keys.forceActiveFocus();
-            if (win.inPanel)
-                ShellState.open(win.output, "dashboard");
+            if (ShellState.back(win.output))
+                win.armStepBackClose();
             event.accepted = true;
         }
 
         HoverHandler {
             id: hover
-            onHoveredChanged: win.pointerChanged()
+            onHoveredChanged: {
+                if (hovered)
+                    stepBackClose.stop();
+                win.pointerChanged();
+            }
         }
 
         // a click anywhere on the compact/peek island opens the dashboard
@@ -456,7 +458,7 @@ PanelWindow {
 
         Item {
             id: keys
-            Keys.onEscapePressed: win.inPanel ? ShellState.open(win.output, "dashboard") : ShellState.collapse()
+            Keys.onEscapePressed: ShellState.stepBack(win.output) // back one panel, or close
         }
 
         Stage {
@@ -665,6 +667,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 width: implicitWidth
                 height: implicitHeight
+                output: win.output
             }
         }
     }
@@ -681,6 +684,33 @@ PanelWindow {
         // the pointer leaving only ends the hover peek: an open panel stays until Esc or
         // a click outside it (ShellState.pinned, ClickCatcher)
         onTriggered: win.peeking = false
+    }
+
+    // Esc stepped back to the panel underneath: unless the pointer is on the island
+    // (or comes onto it) within a second, the island closes
+    function armStepBackClose() {
+        stepBackClose.restart();
+    }
+    readonly property bool pointerOn: hover.hovered || (mediaOpen && mediaSat.hovered) || (agentOpen && agentSat.hovered)
+    Timer {
+        id: stepBackClose
+        interval: 1000
+        onTriggered: if (win.expanded && !win.pointerOn) ShellState.collapse()
+    }
+    Connections {
+        target: ShellState
+        function onSteppedBack(output) {
+            if (output === win.output)
+                win.armStepBackClose();
+        }
+        // anything opened or closed meanwhile cancels it
+        // (back() changes the view before it signals, so its own change cancels nothing)
+        function onExpandedChanged() {
+            stepBackClose.stop();
+        }
+        function onViewChanged() {
+            stepBackClose.stop();
+        }
     }
 
     // A stage fades in a beat after the shape starts morphing, and out quickly.
