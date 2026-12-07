@@ -330,8 +330,8 @@ Item {
                         }
                     }
                     SRow {
-                        title: "Frames in the overview"
-                        hint: "In niri's overview, every workspace wears a thin frame with a folder tab"
+                        title: "Tabs in the overview"
+                        hint: "In niri's overview, named ones get a frame and a tab with the name"
                         Toggle {
                             checked: Settings.workspaceOverviewTabs
                             onToggled: Settings.workspaceOverviewTabs = !Settings.workspaceOverviewTabs

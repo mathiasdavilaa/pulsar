@@ -49,13 +49,38 @@ Singleton {
         };
     }
 
+    readonly property string _configPath: Quickshell.env("NIRI_CONFIG")
+        || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/niri/config.kdl"
+
+    // whether niri puts our overview tabs into its backdrop (the layer rule from the
+    // niri colors template, or the user's own): without it the tabs' surface would be
+    // drawn inside every workspace instead
+    readonly property bool backdropRule: _hasRule(_mainText) || _hasRule(_colorsText)
+    property string _mainText: ""
+    property string _colorsText: ""
+    function _hasRule(text) {
+        return /match\s+namespace="\^?shell-overview-tabs\$?"[^}]*place-within-backdrop\s+true/.test(text);
+    }
+
     FileView {
-        path: Quickshell.env("NIRI_CONFIG")
-            || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/niri/config.kdl"
+        path: root._configPath
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root._parseConfig(text())
+        onLoaded: {
+            root._mainText = text();
+            root._parseConfig(root._mainText);
+        }
+    }
+
+    // niri's colors, written by Pulsar's matugen template (it carries the layer rule)
+    FileView {
+        path: root._configPath.replace(/[^\/]*$/, "colors.kdl")
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root._colorsText = text()
+        onLoadFailed: root._colorsText = ""
     }
 
     function workspacesOn(output) {
