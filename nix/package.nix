@@ -17,6 +17,9 @@
   procps,
   util-linux,
   findutils,
+  # the commit and date this build comes from (the flake passes them); shown in Settings → About
+  rev ? "unknown",
+  date ? "",
 }:
 
 let
@@ -43,7 +46,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "pulsar";
-  version = "0.1.0";
+  version = lib.fileContents ../shell/VERSION;
 
   src = lib.cleanSource ../shell;
 
@@ -57,6 +60,7 @@ stdenvNoCC.mkDerivation {
     cp -r . $out/share/pulsar
     chmod +x $out/share/pulsar/bin/pulsar $out/share/pulsar/assets/*.sh
     patchShebangs $out/share/pulsar
+    echo "${rev} ${date}" > $out/share/pulsar/BUILD
 
     # the command line; the shell it starts inherits this PATH
     makeWrapper $out/share/pulsar/bin/pulsar $out/bin/pulsar \

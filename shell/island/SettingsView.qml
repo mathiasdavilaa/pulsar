@@ -734,7 +734,16 @@ Item {
             Page {
                 key: "about"
                 title: "Pulsar"
-                subtitle: "First version · Quickshell on niri"
+                subtitle: "Version " + Version.version + " · Quickshell on niri"
+                Group {
+                    title: "Version"
+                    SRow {
+                        title: "Pulsar " + Version.version
+                        hint: Version.commit === "" ? "Build unknown"
+                            : (Version.checkout ? "Checkout at " : "Commit ") + Version.commit
+                              + (Version.date !== "" ? " · " + Version.date : "")
+                    }
+                }
                 Group {
                     title: "Where things are"
                     SRow {
