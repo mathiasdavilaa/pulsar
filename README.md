@@ -108,7 +108,7 @@ When something opens, the notch reshapes around it, and it stays until you press
 - tiles for **network**, **Bluetooth** and **focus mode**, plus your **device batteries**;
 - the **media** tile;
 - a **clock card** (it opens the clock panel);
-- the **month calendar** (it opens your reminders; a dot marks days with something pending), with the **settings** cog in its corner.
+- the **month calendar** (it opens your reminders; a dot marks days with something pending), with the **session** button (power) and the **settings** cog in its corner.
 
 ### Panels
 
@@ -125,6 +125,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Notifications | everything still around; actions, dismiss, clear all |
 | Agents | your coding agent's plan usage and limits |
 | Wallpaper | pick a wallpaper from a folder |
+| Session | the screensaver, the lock screen, suspend, log out, restart and shut down (the last three ask for a second click) |
 
 A few details:
 
@@ -169,6 +170,12 @@ Turn focus mode on from the control center tile or with `pulsar call focus`. Whi
 - pills tuck back into the notch and leave a thin arc; hover the arc to bring the pill out;
 - notifications arrive quietly in the panel, with no card and no sound;
 - an agent waiting for your permission still shows.
+
+### Lock screen and screensaver
+
+Pulsar has its own **lock screen** (`pulsar call lock`, or Lock in the session panel): the wallpaper blurred, the time, and a password field (your login password, checked through PAM). Suspend locks first, so the computer wakes up to it. If the shell crashes while locked, niri stays locked and Pulsar comes back to the lock screen by itself (the service restarts it).
+
+The **screensaver** (`pulsar call screensaver`) dims the wallpaper and lets it drift slowly, with the time gliding around the screen; any key, click or mouse move ends it.
 
 ### System authorization
 
@@ -217,6 +224,9 @@ pulsar start | restart | stop | run # start, restart or stop it (run: in the for
 | `mic [up\|down\|+N\|-N\|0-100\|mute]` | the microphone, the same way |
 | `brightness [up\|down\|+N\|-N\|0-100]` | the focused monitor's brightness over DDC/CI (external monitors; needs `programs.pulsar.ddc`, on by default, and DDC/CI on in the monitor's menu); empty prints it |
 | `monitors [off\|on]` | turn the screens off, like niri's power-off-monitors (any key or pointer move wakes them) |
+| `session` | toggle the session panel |
+| `screensaver`, `lock` | start the screensaver; lock the screen |
+| `suspend`, `logout`, `reboot`, `shutdown` | suspend (locking first), log out of niri, restart, shut down: at once, no confirmation |
 | `play [toggle\|next\|prev\|+N\|-N\|player]` | the media pill's player: play/pause (default), next, previous, seek N seconds, or switch player |
 | `timer [5m\|90s\|1h\|1:30\|+N\|-N\|toggle\|reset]` | the countdown: a duration sets it and starts it; +N / -N minutes; empty prints it |
 | `stopwatch [toggle\|lap\|reset\|time]` | the stopwatch (toggles by default; `time` prints it) |

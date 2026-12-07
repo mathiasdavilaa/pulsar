@@ -39,6 +39,15 @@ ShellRoot {
         Island {}
     }
 
+    // the screensaver, over everything on every monitor
+    Variants {
+        model: Quickshell.screens
+        Screensaver {}
+    }
+
+    // the lock screen (one for the session; every monitor gets a surface)
+    LockScreen {}
+
     // a named workspace's name, for a second after switching to it
     Variants {
         model: Quickshell.screens

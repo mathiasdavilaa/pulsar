@@ -343,9 +343,10 @@ Item {
     }
 
     // ================= right: month calendar =================
-    // Its top-right corner is cut away for the settings button: the cut's inner
-    // corner is concentric with the round button (radius = button's + gap), and
-    // the two corners it makes with the card's edges are softly rounded.
+    // Its top-right corner is cut away for two round buttons, session and settings:
+    // a capsule-shaped cut whose inner corner is concentric with the left button
+    // (radius = button's + gap); the two corners it makes with the card's edges are
+    // softly rounded.
     Item {
         id: cal
         anchors.left: clockCard.right
@@ -353,9 +354,11 @@ Item {
         width: 252
         height: root.implicitHeight
 
-        readonly property real btn: 36    // the settings button
-        readonly property real cutGap: 6  // between the button and the card
-        readonly property real cut: btn + cutGap
+        readonly property real btn: 36    // the session and settings buttons
+        readonly property real btnGap: 6  // between the two buttons
+        readonly property real cutGap: 6  // between the buttons and the card
+        readonly property real cut: btn + cutGap                // the cut's depth
+        readonly property real cutW: btn * 2 + btnGap + cutGap  // and its width
         readonly property real soft: 9    // the cut's outer corners
         readonly property real rr: 28
         readonly property real rb: Appearance.island.innerRadius // sits in the island's corner
@@ -374,11 +377,11 @@ Item {
                 readonly property real r: cal.btn / 2 + cal.cutGap
                 startX: cal.rr
                 startY: 0
-                PathLine { x: cal.width - cal.cut - cal.soft; y: 0 }
-                PathArc { x: cal.width - cal.cut; y: cal.soft; radiusX: cal.soft; radiusY: cal.soft }
-                PathLine { x: cal.width - cal.cut; y: cal.btn / 2 }
+                PathLine { x: cal.width - cal.cutW - cal.soft; y: 0 }
+                PathArc { x: cal.width - cal.cutW; y: cal.soft; radiusX: cal.soft; radiusY: cal.soft }
+                PathLine { x: cal.width - cal.cutW; y: cal.btn / 2 }
                 PathArc {
-                    x: cal.width - cal.btn / 2
+                    x: cal.width - cal.btn - cal.btnGap - cal.btn / 2
                     y: cal.cut
                     radiusX: cal.btn / 2 + cal.cutGap
                     radiusY: cal.btn / 2 + cal.cutGap
@@ -419,15 +422,39 @@ Item {
         StyledText {
             x: 18
             y: 16
-            text: Appearance.locale.toString(cal.month, "MMMM yyyy")
+            // the month alone this year, short with the year otherwise: the cut leaves room
+            // for no more
+            text: Appearance.locale.toString(cal.month, cal.month.getFullYear() === clock.date.getFullYear() ? "MMMM" : "MMM yyyy")
             font.weight: Font.DemiBold
         }
         Row {
             anchors.right: parent.right
-            anchors.rightMargin: cal.cut + 2 // left of the cut
+            anchors.rightMargin: cal.cutW + 2 // left of the cut
             y: 11
             IconButton { code: 0xF0141; size: 28; onClicked: cal.offset-- } // chevron-left
             IconButton { code: 0xF0142; size: 28; onClicked: cal.offset++ } // chevron-right
+        }
+        // the session button (screensaver, lock, power), in the cut left of settings
+        MouseArea {
+            id: power
+            x: cal.width - cal.btn * 2 - cal.btnGap
+            y: 0
+            width: cal.btn
+            height: cal.btn
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ShellState.open(root.output, "session")
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: power.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
+                Behavior on color { ColorAnimation { duration: Motion.hover } }
+            }
+            Icon {
+                anchors.centerIn: parent
+                code: 0xF0425 // power
+                font.pixelSize: 17
+            }
         }
         // the settings button, in the cut
         MouseArea {

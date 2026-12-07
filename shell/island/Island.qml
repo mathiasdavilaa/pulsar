@@ -65,6 +65,7 @@ PanelWindow {
             reminders: remPanel,
             launcher: launcherView,
             remind: remindPrompt,
+            session: sessionPanel,
             notifications: notifPanel,
             toast: toastView,
             agents: agentsPanel,
@@ -83,7 +84,7 @@ PanelWindow {
     // tall enough for the tallest view (every expanded view must be listed here)
     implicitHeight: Math.max(dash.implicitHeight, soundPanel.implicitHeight, btPanel.implicitHeight,
         powerPanel.implicitHeight, netPanel.implicitHeight, clockPanel.implicitHeight, remPanel.implicitHeight, settingsView.implicitHeight,
-        launcherView.implicitHeight, remindPrompt.implicitHeight, notifPanel.implicitHeight, toastView.implicitHeight, agentsPanel.implicitHeight, approvalView.implicitHeight, authView.implicitHeight, consentView.implicitHeight,
+        launcherView.implicitHeight, remindPrompt.implicitHeight, sessionPanel.implicitHeight, notifPanel.implicitHeight, toastView.implicitHeight, agentsPanel.implicitHeight, approvalView.implicitHeight, authView.implicitHeight, consentView.implicitHeight,
         media.implicitHeight, wall.implicitHeight) + pad * 2 + Appearance.bar.flare + 4
     exclusiveZone: Appearance.island.compactH
     color: "transparent"
@@ -633,6 +634,17 @@ PanelWindow {
             active: win.stage === "launcher"
             LauncherView {
                 id: launcherView
+                anchors.centerIn: parent
+                width: implicitWidth
+                height: implicitHeight
+                output: win.output
+            }
+        }
+
+        Stage {
+            active: win.stage === "session"
+            SessionPanel {
+                id: sessionPanel
                 anchors.centerIn: parent
                 width: implicitWidth
                 height: implicitHeight

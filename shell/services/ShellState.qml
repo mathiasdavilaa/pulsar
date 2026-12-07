@@ -18,7 +18,7 @@ Singleton {
 
 
     // Output whose island is expanded ("" = none) and the view it shows:
-    // "dashboard" | "media" | "wallpaper" | "launcher" | "remind" (the reminder prompt), or a panel: "sound" | "bluetooth" |
+    // "dashboard" | "media" | "wallpaper" | "launcher" | "remind" (the reminder prompt) | "session", or a panel: "sound" | "bluetooth" |
     // "power" | "network" | "clock" | "reminders" | "notifications" | "agents";
     // "settings": the settings app (from the cog in the control center);
     // "agent": the agent pill grown into its view (like "media", not a notch stage);
@@ -159,6 +159,13 @@ Singleton {
             wifi: "the Wi-Fi radio: on | off | toggle (default)",
             power: "toggle the power panel",
             settings: "toggle the settings app",
+            session: "toggle the session panel (screensaver, lock, power)",
+            screensaver: "start the screensaver (any input ends it)",
+            lock: "lock the screen",
+            suspend: "lock, then suspend",
+            logout: "log out (quits niri)",
+            reboot: "restart the computer",
+            shutdown: "shut the computer down",
             close: "close whatever is open",
             focus: "focus mode: on | off | toggle (default)",
             theme: "colors: tracing | matugen (empty: show)",
@@ -227,6 +234,34 @@ Singleton {
         }
         function power(arg: string): string { return root.toggleView("power", arg); }
         function settings(arg: string): string { return root.toggleView("settings", arg); }
+        function session(arg: string): string { return root.toggleView("session", arg); }
+        function screensaver(arg: string): string {
+            root.collapse();
+            Session.screensaver = true;
+            return "on";
+        }
+        function lock(arg: string): string {
+            root.collapse();
+            Session.lock();
+            return "locked";
+        }
+        function suspend(arg: string): string {
+            root.collapse();
+            Session.suspend();
+            return "suspending";
+        }
+        function logout(arg: string): string {
+            Session.logout();
+            return "logging out";
+        }
+        function reboot(arg: string): string {
+            Session.reboot();
+            return "restarting";
+        }
+        function shutdown(arg: string): string {
+            Session.shutdown();
+            return "shutting down";
+        }
 
         // "up" / "down" step 5 %, "+N" / "-N" any step, a bare number sets it, "mute" toggles
         function volume(arg: string): string {
