@@ -171,6 +171,16 @@ Item {
                         }
                     }
                     SRow {
+                        enabled: Appearance.theme === "wallpaper"
+                        opacity: enabled ? 1 : 0.4
+                        title: "Pure black (OLED)"
+                        hint: "The background goes fully black; only the elements keep the colors"
+                        Toggle {
+                            checked: Settings.oledBlack
+                            onToggled: Settings.oledBlack = !Settings.oledBlack
+                        }
+                    }
+                    SRow {
                         title: "Color the desktop too"
                         hint: "kitty, niri, GTK, Zed, Vesktop and fish follow these colors (matugen)"
                         Toggle {

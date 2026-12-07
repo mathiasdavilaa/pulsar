@@ -10,9 +10,9 @@ import qs.config
 //    statePath("colors.json"), which Appearance reads (so the shell's colors are
 //    exactly the apps'); `Settings.desktopScheme` picks how strong it is (Soft,
 //    Vivid, Playful) and `Settings.accentStyle` whether the primary is the image's
-//    own color or Material's pastel. With "Color the desktop too"
-//    (`Settings.systemColors`) the same palette also renders the templates in
-//    matugen/ for kitty, niri, GTK, Zed, Vesktop and fish.
+//    own color or Material's pastel; `Settings.oledBlack` makes the ground pure
+//    black. With "Color the desktop too" (`Settings.systemColors`) the same palette
+//    also renders the templates in matugen/ for kitty, niri, GTK, Zed, Vesktop, fish.
 //  - Tracing theme: the apps get the fixed Tracing palette (when on); the shell
 //    needs nothing (its Tracing scheme is built in).
 //  - Run once each time the shell starts (something else may have rewritten the
@@ -29,7 +29,7 @@ Singleton {
     // what should be in place; "" = nothing to do
     readonly property string wanted: !usable ? ""
         : Appearance.theme === "wallpaper"
-            ? (Wallpapers.current ? ["wallpaper", Settings.desktopScheme, Settings.accentStyle, apps ? 1 : 0, Wallpapers.current].join("|") : "")
+            ? (Wallpapers.current ? ["wallpaper", Settings.desktopScheme, Settings.accentStyle, apps ? 1 : 0, Settings.oledBlack ? 1 : 0, Wallpapers.current].join("|") : "")
             : apps ? "tracing" : ""
 
     property string applied: ""
@@ -49,7 +49,7 @@ Singleton {
             proc.command = [script, "tracing"];
         } else {
             const p = target.split("|");
-            proc.command = [script, "wallpaper", p.slice(4).join("|"), p[1], p[2], palettePath, p[3]];
+            proc.command = [script, "wallpaper", p.slice(5).join("|"), p[1], p[2], palettePath, p[3], p[4]];
         }
         proc.target = target;
         proc.running = true;
