@@ -29,7 +29,7 @@ wallpaper)
     mkdir -p "$(dirname "$out")"
     matugen image "$img" -c "$cfg" -m dark -t "scheme-$scheme" --dry-run -j hex -q > "$out.tmp" || exit 1
     perl -MJSON::PP -0 -e '
-        my ($in, $accent, $oled) = @ARGV;
+        my ($in, $accent, $oled, $scheme) = @ARGV;
         open my $f, "<", $in or die; local $/; my $d = JSON::PP->new->decode(<$f>);
         my $c = $d->{colors};
         my $get = sub { $c->{$_[0]}{default}{color} };
@@ -41,15 +41,67 @@ wallpaper)
             0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2];
         };
         my $contrast = sub { my ($a, $b) = map { $lum->($_) } @_; ($a > $b ? $a + 0.05 : $b + 0.05) / ($a > $b ? $b + 0.05 : $a + 0.05) };
-        if ($accent eq "wallpaper") {
+        # CIELAB (D65) both ways; L is close to Material tone, so the accent family
+        # below can sit at the dark scheme tones
+        my $lin = sub { my $x = $_[0]; $x <= 0.04045 ? $x / 12.92 : (($x + 0.055) / 1.055) ** 2.4 };
+        my $gam = sub { my $x = $_[0]; $x <= 0.0031308 ? 12.92 * $x : 1.055 * $x ** (1 / 2.4) - 0.055 };
+        my $tolab = sub {
+            my ($r, $g, $b) = map { $lin->(hex($_) / 255) } ($_[0] =~ /^#(..)(..)(..)/);
+            my @xyz = (0.4124 * $r + 0.3576 * $g + 0.1805 * $b,
+                       0.2126 * $r + 0.7152 * $g + 0.0722 * $b,
+                       0.0193 * $r + 0.1192 * $g + 0.9505 * $b);
+            my @w = (0.95047, 1, 1.08883);
+            my @f = map { my $t = $xyz[$_] / $w[$_]; $t > 216 / 24389 ? $t ** (1 / 3) : (24389 / 27 * $t + 16) / 116 } 0 .. 2;
+            (116 * $f[1] - 16, 500 * ($f[0] - $f[1]), 200 * ($f[1] - $f[2]));
+        };
+        # lightness, chroma, hue (radians) to hex, lowering the chroma until it fits sRGB
+        my $fromlch = sub {
+            my ($L, $C, $h) = @_;
+            my $inv = sub { my $t = $_[0]; $t ** 3 > 216 / 24389 ? $t ** 3 : (116 * $t - 16) / (24389 / 27) };
+            for (my $k = $C; $k >= 0; $k -= 0.5) {
+                my $fy = ($L + 16) / 116;
+                my $fx = $fy + $k * cos($h) / 500;
+                my $fz = $fy - $k * sin($h) / 200;
+                my @xyz = ($inv->($fx) * 0.95047, ($L > 8 ? $fy ** 3 : $L / (24389 / 27)), $inv->($fz) * 1.08883);
+                my @rgb = ( 3.2406 * $xyz[0] - 1.5372 * $xyz[1] - 0.4986 * $xyz[2],
+                           -0.9689 * $xyz[0] + 1.8758 * $xyz[1] + 0.0415 * $xyz[2],
+                            0.0557 * $xyz[0] - 0.2040 * $xyz[1] + 1.0570 * $xyz[2]);
+                next if grep { $_ < -0.001 || $_ > 1.001 } @rgb;
+                return sprintf "#%02x%02x%02x",
+                    map { my $v = $gam->($_ < 0 ? 0 : $_ > 1 ? 1 : $_); int($v * 255 + 0.5) } @rgb;
+            }
+            return "#000000";
+        };
+        # how the intensity treats the image own color: Soft takes it calmer, Vivid
+        # stronger; Playful keeps the scheme own primary (expressive turns the hue on
+        # purpose, which the image color would undo)
+        my %strength = ("tonal-spot" => 0.65, "vibrant" => 1.3);
+        if ($accent eq "wallpaper" && exists $strength{$scheme}) {
             my $src = $get->("source_color");
-            # only when it stands out on the background; a very dark source keeps the pastel
-            if ($src && $contrast->($src, $get->("surface")) >= 2.5) {
-                my $fg = $contrast->($src, $get->("on_surface")) >= $contrast->($src, $get->("surface"))
+            my ($L, $A, $B) = $src ? $tolab->($src) : (0, 0, 0);
+            my $chroma = sqrt($A * $A + $B * $B);
+            my $h = atan2($B, $A);
+            my $acc = $fromlch->($L, $chroma * $strength{$scheme}, $h);
+            # Only a color the image really has: a greyish source would make the accent
+            # grey and the three intensities look alike, so those keep the scheme own
+            # primary. And only one that stands out on the ground.
+            if ($src && $chroma >= 18 && $contrast->($acc, $get->("surface")) >= 2.5) {
+                $chroma = sqrt(($tolab->($acc))[1] ** 2 + ($tolab->($acc))[2] ** 2);
+                my $fg = $contrast->($acc, $get->("on_surface")) >= $contrast->($acc, $get->("surface"))
                     ? $get->("on_surface") : $get->("surface");
-                $set->("primary", $src);
+                $set->("primary", $acc);
                 $set->("on_primary", $fg);
-                $set->("surface_tint", $src);
+                $set->("surface_tint", $acc);
+                # the rest of the primary family in the same hue, at the dark scheme tones,
+                # so containers and fixed colors match the accent
+                my $cap = sub { $chroma < $_[0] ? $chroma : $_[0] };
+                $set->("primary_container", $fromlch->(30, $cap->(48), $h));
+                $set->("on_primary_container", $fromlch->(90, $cap->(24), $h));
+                $set->("inverse_primary", $fromlch->(40, $cap->(56), $h));
+                $set->("primary_fixed", $fromlch->(90, $cap->(24), $h));
+                $set->("primary_fixed_dim", $fromlch->(80, $cap->(40), $h));
+                $set->("on_primary_fixed", $fromlch->(10, $cap->(24), $h));
+                $set->("on_primary_fixed_variant", $fromlch->(30, $cap->(48), $h));
             }
         }
         # OLED: the ground is pure black; the containers above it keep their tint,
@@ -59,7 +111,7 @@ wallpaper)
             $d->{base16}{base00}{$_}{color} = "#000000" for qw(dark default light);
         }
         print JSON::PP->new->canonical->encode($d);
-    ' "$out.tmp" "$accent" "$oled" > "$out" || exit 1
+    ' "$out.tmp" "$accent" "$oled" "$scheme" > "$out" || exit 1
     rm -f "$out.tmp"
     [ "$apps" = 1 ] && exec matugen json "$out" -c "$cfg" -q
     exit 0

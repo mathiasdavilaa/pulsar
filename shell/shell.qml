@@ -44,10 +44,4 @@ ShellRoot {
         model: Quickshell.screens
         WorkspaceName {}
     }
-
-    // named workspaces get a frame and a tab in niri's overview
-    Variants {
-        model: Quickshell.screens
-        OverviewTabs {}
-    }
 }

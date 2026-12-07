@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.config
 
 // One palette for the shell and the desktop's apps (assets/system-colors.sh).
-//  - Wallpaper theme: matugen turns the wallpaper into a palette, written to
+//  - Matugen theme: matugen turns the wallpaper into a palette, written to
 //    statePath("colors.json"), which Appearance reads (so the shell's colors are
 //    exactly the apps'); `Settings.desktopScheme` picks how strong it is (Soft,
 //    Vivid, Playful) and `Settings.accentStyle` whether the primary is the image's
@@ -28,7 +28,7 @@ Singleton {
     readonly property bool apps: Settings.systemColors
     // what should be in place; "" = nothing to do
     readonly property string wanted: !usable ? ""
-        : Appearance.theme === "wallpaper"
+        : Appearance.theme === "matugen"
             ? (Wallpapers.current ? ["wallpaper", Settings.desktopScheme, Settings.accentStyle, apps ? 1 : 0, Settings.oledBlack ? 1 : 0, Wallpapers.current].join("|") : "")
             : apps ? "tracing" : ""
 

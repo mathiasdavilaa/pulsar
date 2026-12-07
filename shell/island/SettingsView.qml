@@ -131,26 +131,17 @@ Item {
                 Group {
                     title: "Look"
                     SRow {
-                        title: "Layout"
-                        hint: "An island that grows, or a full-width bar"
-                        Segmented {
-                            current: ShellState.mode
-                            model: [{ key: "notch", label: "Island" }, { key: "bar", label: "Bar" }]
-                            onPicked: k => ShellState.mode = k
-                        }
-                    }
-                    SRow {
                         title: "Colors"
-                        hint: "Tracing's black, or a palette from your wallpaper"
+                        hint: "Tracing's black, or matugen's palette from your wallpaper"
                         Segmented {
                             current: Appearance.theme
-                            model: [{ key: "tracing", label: "Tracing" }, { key: "wallpaper", label: "Wallpaper" }]
+                            model: [{ key: "tracing", label: "Tracing" }, { key: "matugen", label: "Matugen" }]
                             onPicked: k => Appearance.theme = k
                         }
                     }
                     // the wallpaper palette (shell and apps alike); only meaningful in that theme
                     SRow {
-                        enabled: Appearance.theme === "wallpaper"
+                        enabled: Appearance.theme === "matugen"
                         opacity: enabled ? 1 : 0.4
                         title: "Intensity"
                         hint: "How strongly the palette takes the wallpaper's colors"
@@ -161,7 +152,7 @@ Item {
                         }
                     }
                     SRow {
-                        enabled: Appearance.theme === "wallpaper"
+                        enabled: Appearance.theme === "matugen"
                         opacity: enabled ? 1 : 0.4
                         title: "Accent"
                         hint: "The wallpaper's own color, or Material's softer pastel"
@@ -172,7 +163,7 @@ Item {
                         }
                     }
                     SRow {
-                        enabled: Appearance.theme === "wallpaper"
+                        enabled: Appearance.theme === "matugen"
                         opacity: enabled ? 1 : 0.4
                         title: "Pure black (OLED)"
                         hint: "The background goes fully black; only the elements keep the colors"
@@ -327,14 +318,6 @@ Item {
                         Toggle {
                             checked: Settings.workspaceSwitchCookie
                             onToggled: Settings.workspaceSwitchCookie = !Settings.workspaceSwitchCookie
-                        }
-                    }
-                    SRow {
-                        title: "Tabs in the overview"
-                        hint: "In niri's overview, named ones get a frame and a tab with the name"
-                        Toggle {
-                            checked: Settings.workspaceOverviewTabs
-                            onToggled: Settings.workspaceOverviewTabs = !Settings.workspaceOverviewTabs
                         }
                     }
                 }

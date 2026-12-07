@@ -5,21 +5,11 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Global shell state: the layout mode and which monitor has its island expanded,
-// into which view.
+// Global shell state: which monitor has its island expanded, into which view.
 // Driven from outside by `pulsar call <command> [arg]` (shell/bin/pulsar; `pulsar help`),
 // which calls this file's IPC target "pulsar".
 Singleton {
     id: root
-
-    // "notch": the island at the top that grows in stages (saneAspect)
-    // "bar":    a full-width bar; expanding morphs it into the island
-    property string mode: "notch"
-    readonly property var modes: ["notch", "bar"]
-    // saved in the settings (Settings.layout): restored once they load, written back on change
-    readonly property bool settingsReady: Settings.ready
-    onSettingsReadyChanged: if (settingsReady) mode = Settings.layout
-    onModeChanged: if (settingsReady) Settings.layout = mode
 
     // Focus mode: the satellite pills tuck themselves away and leave only a thin arc at
     // their spot (hovering it brings the pill back out); also no notification pop-ups.
@@ -104,8 +94,7 @@ Singleton {
             settings: "toggle the settings app",
             close: "close whatever is open",
             focus: "focus mode: on | off | toggle (default)",
-            mode: "layout: notch | bar | toggle (default)",
-            theme: "colors: tracing | wallpaper (empty: show)",
+            theme: "colors: tracing | matugen (empty: show)",
             "wallpaper-set": "set the wallpaper: <path>",
             "wallpaper-dir": "set the wallpapers folder: <path>",
             "wallpaper-get": "print the current wallpaper",
@@ -140,15 +129,9 @@ Singleton {
             root.focus = root.onOff(root.focus, arg);
             return root.focus ? "on" : "off";
         }
-        function mode(arg: string): string {
-            if (root.modes.includes(arg))
-                root.mode = arg;
-            else if (arg === "toggle" || arg === "")
-                root.mode = root.mode === "notch" ? "bar" : "notch";
-            return root.mode;
-        }
         function theme(arg: string): string {
-            if (arg === "tracing" || arg === "wallpaper")
+            if (arg === "wallpaper") arg = "matugen"; // its old name
+            if (arg === "tracing" || arg === "matugen")
                 Appearance.theme = arg;
             return Appearance.theme;
         }
@@ -175,7 +158,7 @@ Singleton {
                 .join("\n");
         }
         function status(arg: string): string {
-            return JSON.stringify({ mode: root.mode, focus: root.focus, theme: Appearance.theme,
+            return JSON.stringify({ focus: root.focus, theme: Appearance.theme,
                 open: root.expanded ? root.view : "", monitor: root.expanded });
         }
         function help(arg: string): string {

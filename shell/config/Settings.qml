@@ -7,19 +7,18 @@ import Quickshell.Io
 // The user's settings (the settings app edits them), saved in
 // Quickshell.statePath("settings.json"). Only values live here; each part of the
 // shell reads the ones it cares about. Defaults are the shell's own look and feel.
-// (The layout and focus mode stay in ShellState, which the settings app edits too.)
+// (Focus mode stays in ShellState, which the settings app edits too.)
 Singleton {
     id: root
 
     readonly property bool ready: file.ready
 
     // ---- general ----
-    property alias layout: s.layout             // "notch" | "bar" (ShellState.mode follows it)
-    property alias theme: s.theme               // "tracing" | "wallpaper" (Appearance.theme)
+    property alias theme: s.theme               // "tracing" | "matugen" (Appearance.theme)
     property alias systemColors: s.systemColors // the desktop's apps follow the theme (SystemColors, matugen)
-    property alias desktopScheme: s.desktopScheme // matugen scheme type for the Wallpaper theme: tonal-spot | vibrant | expressive
-    property alias accentStyle: s.accentStyle // Wallpaper theme's primary: "wallpaper" (the image's own color) | "material" (pastel)
-    property alias oledBlack: s.oledBlack // Wallpaper theme: pure black ground, only the elements keep the colors
+    property alias desktopScheme: s.desktopScheme // matugen scheme type for the Matugen theme: tonal-spot | vibrant | expressive
+    property alias accentStyle: s.accentStyle // Matugen theme's primary: "wallpaper" (the image's own color) | "material" (pastel)
+    property alias oledBlack: s.oledBlack // Matugen theme: pure black ground, only the elements keep the colors
     // ---- island ----
     property alias maxPills: s.maxPills         // satellite pills at once (1–3)
     // how much each pill matters to the user: -1 low, 0 normal, 1 high (PillPriority)
@@ -64,7 +63,6 @@ Singleton {
     // to one. Your data, not a preference: resetAll() leaves them.
     property alias workspaceNames: s.workspaceNames
     property alias workspaceSwitchCookie: s.workspaceSwitchCookie // the name rolls by on a cookie when you switch
-    property alias workspaceOverviewTabs: s.workspaceOverviewTabs // niri's overview: named workspaces get a frame and a folder tab with the name
 
     // the name of a niri workspace: ours for its position, else the one niri's config gives it
     function workspaceName(ws) {
@@ -89,7 +87,6 @@ Singleton {
 
     // back to the defaults (the settings app's About page)
     function resetAll() {
-        layout = "notch";
         theme = "tracing";
         systemColors = true;
         desktopScheme = "vibrant";
@@ -124,7 +121,6 @@ Singleton {
         launcherSources = true;
         launcherSourcesDefault = false;
         workspaceSwitchCookie = true;
-        workspaceOverviewTabs = true;
     }
 
     FileView {
@@ -144,7 +140,6 @@ Singleton {
 
         JsonAdapter {
             id: s
-            property string layout: "notch"
             property string theme: "tracing"
             property bool systemColors: true
             property string desktopScheme: "vibrant"
@@ -180,7 +175,6 @@ Singleton {
             property bool launcherSourcesDefault: false
             property var workspaceNames: []
             property bool workspaceSwitchCookie: true
-            property bool workspaceOverviewTabs: true
         }
     }
 }

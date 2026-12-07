@@ -9,23 +9,23 @@ import "color.js" as Color
 // scheme behind them is switchable:
 //  - "tracing":   the Tracing theme (OLED black, monochrome chrome, hues only for
 //                 meaning) mapped onto the M3 roles. This is the active theme.
-//  - "wallpaper": a Material 3 dark scheme generated from the wallpaper (Zenith).
+//  - "matugen":   a Material 3 dark scheme generated from the wallpaper by matugen (Zenith).
 Singleton {
     id: root
 
     // Set from shell.qml (bound to Wallpapers.current) to avoid a config->services import cycle.
     property string wallpaper: ""
 
-    // "tracing" | "wallpaper"
+    // "tracing" | "matugen"
     property string theme: "tracing"
     // saved in the settings: restored once they load, written back on every change
     // the first day of the week: the locale's, unless the settings pick one
     readonly property int firstDay: Settings.weekStart < 0 ? locale.firstDayOfWeek : Settings.weekStart
     readonly property bool settingsReady: Settings.ready
-    onSettingsReadyChanged: if (settingsReady) theme = Settings.theme
+    onSettingsReadyChanged: if (settingsReady) theme = Settings.theme === "wallpaper" ? "matugen" : Settings.theme // its old name
     onThemeChanged: if (settingsReady) Settings.theme = theme
 
-    // ---- wallpaper -> seed -> scheme (only analyzed in "wallpaper" theme) ----
+    // ---- wallpaper -> seed -> scheme (only analyzed in the "matugen" theme, without matugen) ----
     property var seed: [55, 36, 250] // L, C, h fallback until the wallpaper is analyzed
     readonly property var scheme: theme === "tracing" ? tracingScheme : (wallpaperPalette ?? Color.darkScheme(seed))
 
@@ -71,7 +71,7 @@ Singleton {
     ColorQuantizer {
         id: quantizer
         // only for the fallback: with matugen's palette there is nothing to analyze
-        source: root.theme === "wallpaper" && !root.wallpaperPalette && root.wallpaper ? "file://" + root.wallpaper.split("/").map(encodeURIComponent).join("/") : ""
+        source: root.theme === "matugen" && !root.wallpaperPalette && root.wallpaper ? "file://" + root.wallpaper.split("/").map(encodeURIComponent).join("/") : ""
         depth: 4          // 16 buckets
         rescaleSize: 96   // analyze a small copy: fast and cheap
         onColorsChanged: if (colors.length > 0) root.seed = Color.pickSeed(colors)

@@ -19,7 +19,6 @@ Item {
     required property Item surface        // the island's Surface (its body and radii)
     property string side: "left"          // where the allocator wants it
     property bool wanted: false
-    property bool barMode: false
     property bool tucked: false           // focus mode
     property real pillW: 64
     // a pill whose text grows (the agent's finished message) widens smoothly
@@ -49,7 +48,7 @@ Item {
 
     // out: away from the notch; peek: called out of focus mode by hovering
     property bool peek: false
-    readonly property bool out: !barMode && wanted && at === side && (opened || !tucked || peek)
+    readonly property bool out: wanted && at === side && (opened || !tucked || peek)
     property real t: out ? 1 : 0
     Behavior on t {
         NumberAnimation {
@@ -136,7 +135,7 @@ Item {
     // ---- focus mode: a ")" (or "(") parallel to the notch's shoulder, `cgap` out ----
     Shape {
         id: arc
-        readonly property bool shown: root.tucked && !root.barMode && root.wanted && !root.opened
+        readonly property bool shown: root.tucked && root.wanted && !root.opened
         readonly property real cgap: 5
         readonly property real y0: root.surface.body.y
         readonly property real ta: root.surface._ta

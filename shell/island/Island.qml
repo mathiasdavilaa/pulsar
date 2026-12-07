@@ -10,15 +10,13 @@ import qs.services
 // One per monitor: the island (saneAspect's notch, Zenith touches, Tracing colors).
 // Stages: compact at rest → peek on hover → an expanded view on click
 // ("dashboard", "media" or "wallpaper", from ShellState.view).
-// In bar mode it rests as a full-width bar, and expanding morphs the bar into
-// the island. Leaving the island with the pointer collapses it (except the
+// Leaving the island with the pointer collapses it (except the
 // wallpaper picker, which closes with Esc or its × button).
 PanelWindow {
     id: win
 
     required property ShellScreen modelData
     readonly property string output: modelData.name
-    readonly property bool barMode: ShellState.mode === "bar"
     readonly property bool expanded: ShellState.expanded === output
     property bool peeking: false
     property bool touched: false // pointer entered since the island expanded
@@ -52,7 +50,7 @@ PanelWindow {
         onTriggered: win.mediaShown = false
     }
 
-    readonly property string stage: expanded && !mediaOpen && !agentOpen ? ShellState.view : toast ? "toast" : barMode ? "bar" : peeking ? "peek" : "compact"
+    readonly property string stage: expanded && !mediaOpen && !agentOpen ? ShellState.view : toast ? "toast" : peeking ? "peek" : "compact"
     readonly property int pad: Appearance.island.pad
     // the expanded views, by ShellState.view (see CLAUDE.md, "Adding a view")
     readonly property var views: ({
@@ -131,7 +129,7 @@ PanelWindow {
             if (hover.hovered || (mediaOpen && mediaSat.hovered) || (agentOpen && agentSat.hovered))
                 touched = true;
             // not over a notification card: closing it must not drop into peek
-            if (hover.hovered && !barMode && !expanded && !toast)
+            if (hover.hovered && !expanded && !toast)
                 enter.restart();
         } else {
             enter.stop();
@@ -244,7 +242,6 @@ PanelWindow {
         surface: surface
         side: win.slots.media ?? at
         wanted: win.slots.media !== undefined
-        barMode: win.barMode
         tucked: win.focusTucks
         pillW: mediaPill.naturalWidth
         opened: win.mediaOpen
@@ -276,7 +273,6 @@ PanelWindow {
         surface: surface
         side: win.slots.timer ?? at
         wanted: win.slots.timer !== undefined
-        barMode: win.barMode
         tucked: win.focusTucks
         pillW: timerPill.naturalWidth
         onHoverMoved: win.pointerChanged()
@@ -298,7 +294,6 @@ PanelWindow {
         surface: surface
         side: win.slots.agent ?? at
         wanted: win.slots.agent !== undefined
-        barMode: win.barMode
         // a request waiting on you shows even in focus mode
         tucked: win.focusTucks && Agents.pending.length === 0
         pillW: agentPill.naturalWidth
@@ -416,16 +411,14 @@ PanelWindow {
         anchors.fill: parent
         color: Appearance.m3.surfaceContainerLowest
 
-        bodyWidth: win.stage === "bar" ? win.width
-            : win.expandedView ? win.expandedView.implicitWidth + win.pad * 2
+        bodyWidth: win.expandedView ? win.expandedView.implicitWidth + win.pad * 2
             : win.stage === "peek" ? peek.implicitWidth + win.pad * 2 + 8
             : compact.implicitWidth + win.pad * 2 + 4
         bodyHeight: win.expandedView ? win.expandedView.implicitHeight + win.pad * 2
             : win.stage === "peek" ? Appearance.island.peekH
             : Appearance.island.compactH
-        topCorner: win.stage === "bar" ? 0 : -Appearance.bar.flare
-        bottomCorner: win.stage === "bar" ? -Appearance.bar.flare
-            : win.expandedView ? Appearance.island.dashRadius
+        topCorner: -Appearance.bar.flare
+        bottomCorner: win.expandedView ? Appearance.island.dashRadius
             : win.stage === "peek" ? Appearance.island.peekRadius
             : Appearance.island.compactRadius
     }
@@ -454,7 +447,7 @@ PanelWindow {
 
         // a click anywhere on the compact/peek island opens the dashboard
         TapHandler {
-            enabled: !win.barMode && !win.expanded && win.stage !== "toast"
+            enabled: !win.expanded && win.stage !== "toast"
             onTapped: ShellState.toggleDashboard(win.output)
         }
 
@@ -657,14 +650,6 @@ PanelWindow {
                 anchors.centerIn: parent
                 width: implicitWidth
                 height: implicitHeight
-            }
-        }
-
-        Stage {
-            active: win.stage === "bar"
-            BarView {
-                anchors.fill: parent
-                output: win.output
             }
         }
     }
