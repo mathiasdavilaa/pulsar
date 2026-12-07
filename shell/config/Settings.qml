@@ -60,6 +60,26 @@ Singleton {
     property alias launcherLearns: s.launcherLearns // apps you use most come first
     property alias launcherSources: s.launcherSources // a badge for where each app comes from
     property alias launcherSourcesDefault: s.launcherSourcesDefault // … also for the system's own packages
+    // names for workspaces by position (1, 2, 3… on each monitor); shown when you switch
+    // to one. Your data, not a preference: resetAll() leaves them.
+    property alias workspaceNames: s.workspaceNames
+
+    // the name of a niri workspace: ours for its position, else the one niri's config gives it
+    function workspaceName(ws) {
+        if (!ws)
+            return "";
+        return (workspaceNames[ws.idx - 1] ?? "").trim() || (ws.name ?? "");
+    }
+
+    function setWorkspaceName(idx, name) {
+        const list = workspaceNames.slice();
+        while (list.length < idx)
+            list.push("");
+        list[idx - 1] = name.trim();
+        while (list.length > 0 && list[list.length - 1] === "")
+            list.pop();
+        workspaceNames = list;
+    }
 
     // what the time looks like everywhere
     readonly property string timeFormat: clock24h ? "HH:mm" : "h:mm AP"
@@ -154,6 +174,7 @@ Singleton {
             property bool launcherLearns: true
             property bool launcherSources: true
             property bool launcherSourcesDefault: false
+            property var workspaceNames: []
         }
     }
 }

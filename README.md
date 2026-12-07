@@ -95,6 +95,7 @@ spawn-at-startup "/path/to/this/repo/shell/bin/pulsar" "run"
 The notch at the top of the screen has a few stages:
 
 - **At rest** it shows your workspaces (the active one is a cookie) and the time. A small bell appears on the right while notifications wait unseen.
+  The cookie rolls toward the workspace you switch to. Give workspaces names in Settings → Workspaces, and switching to a named one shows its name in a small notch at the bottom of the screen for a second.
 - **Hover** it to peek: workspaces and the focused app, the agents button, the date and time, the song playing, the notifications bell, network, Bluetooth and batteries.
 - **Click** it to open the control center.
 
@@ -184,6 +185,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 |---|---|
 | General | the layout (island or bar), the colors (Tracing or from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps |
 | Island | the notch height, its border, how soon it peeks on hover, how soon it closes when the pointer leaves, how many pills show at once (1–3) |
+| Workspaces | a name for each workspace position (1, 2, 3… on every monitor); switching to a named one shows its name at the bottom of the screen for a second |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
 | Notifications | how long a pop-up shows, how long they're kept, clear all, each sound on or off, focus mode and what it does (tuck the pills, hold notifications, let critical ones through) |
 | Media | whether the media pill stays while paused |

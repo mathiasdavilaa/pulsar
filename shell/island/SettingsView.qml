@@ -17,6 +17,7 @@ Item {
     readonly property var pages: [
         { key: "general", label: "General", code: 0xF062E },        // tune
         { key: "island", label: "Island", code: 0xF10A9 },          // dock-top
+        { key: "workspaces", label: "Workspaces", code: 0xF0570 }, // view-grid
         { key: "motion", label: "Motion", code: 0xF046E },          // run-fast
         { key: "notifications", label: "Notifications", code: 0xF009A },
         { key: "media", label: "Media", code: 0xF075A },            // music
@@ -307,6 +308,32 @@ Item {
                                 current: String(Settings[modelData.key])
                                 model: [{ key: "-1", label: "Low" }, { key: "0", label: "Normal" }, { key: "1", label: "High" }]
                                 onPicked: k => Settings[modelData.key] = Number(k)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------------- workspaces ----------------
+            Page {
+                key: "workspaces"
+                title: "Workspaces"
+                subtitle: "Switching to a named one shows its name for a second"
+                Group {
+                    title: "Names"
+                    Repeater {
+                        // the positions in use on any monitor, at least five
+                        model: Math.max(5, Settings.workspaceNames.length,
+                            ...Niri.workspaces.map(w => w.idx))
+                        delegate: SRow {
+                            required property int index
+                            title: "Workspace " + (index + 1)
+                            hint: index === 0 ? "By position, on every monitor" : ""
+                            Field {
+                                width: 200
+                                text: Settings.workspaceNames[index] ?? ""
+                                placeholder: "No name"
+                                onCommitted: t => Settings.setWorkspaceName(index + 1, t)
                             }
                         }
                     }

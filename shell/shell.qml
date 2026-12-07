@@ -38,4 +38,10 @@ ShellRoot {
         model: Quickshell.screens
         Island {}
     }
+
+    // a named workspace's name, for a second after switching to it
+    Variants {
+        model: Quickshell.screens
+        WorkspaceName {}
+    }
 }
