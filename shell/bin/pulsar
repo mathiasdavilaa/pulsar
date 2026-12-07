@@ -1,0 +1,78 @@
+#!/bin/sh
+# pulsar — the Pulsar shell's command line.
+#   pulsar call <command> [arg]   run a command (e.g. `pulsar call launcher`)
+#   pulsar start | restart | stop  run the shell (detached), restart or stop it
+#   pulsar run                    run it in the foreground (a systemd service)
+#   pulsar help                   list the commands
+# It calls the running shell's IPC target "pulsar" (services/ShellState.qml);
+# hyphenated names map to its functions (wallpaper-set → wallpaperSet). Works
+# through a symlink, so it can live anywhere on PATH.
+self="$(readlink -f "$0")"
+shell="$(cd "$(dirname "$self")/.." && pwd)"
+
+running() { qs -p "$shell" ipc show >/dev/null 2>&1; }
+need_shell() {
+    running || { echo "pulsar: the shell isn't running (start it with: pulsar start)" >&2; exit 1; }
+}
+usage() {
+    echo "usage: pulsar call <command> [arg]"
+    echo "       pulsar start | restart | stop | run"
+    echo
+    if running; then
+        qs -p "$shell" ipc call pulsar help ""
+    else
+        echo "(start the shell to list its commands: pulsar start)"
+    fi
+}
+
+# The shell is started without QT_QPA_PLATFORMTHEME: terminals here set it to gtk3,
+# and with it Quickshell finds no icons at all (niri's own environment has none).
+launch() {
+    env -u QT_QPA_PLATFORMTHEME setsid -f qs -p "$shell" >/dev/null 2>&1 </dev/null
+}
+# (also one started from the repo root as `qs -p shell`)
+pids() { pgrep -f "quickshell -p ($shell|shell)/?\$" ; }
+stop() {
+    p=$(pids)
+    [ -n "$p" ] && kill $p
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -z "$(pids)" ] && return; sleep 0.2; done
+}
+
+case "$1" in
+start)
+    running && { echo "pulsar: already running" >&2; exit 1; }
+    launch
+    ;;
+restart)
+    stop
+    launch
+    ;;
+run)
+    exec env -u QT_QPA_PLATFORMTHEME qs -p "$shell"
+    ;;
+stop)
+    stop
+    ;;
+call)
+    shift
+    [ -n "$1" ] || { usage >&2; exit 2; }
+    fn=$(printf '%s' "$1" | sed -E 's/-([a-z])/\U\1/g')
+    shift
+    need_shell
+    out=$(qs -p "$shell" ipc call pulsar "$fn" "$*" 2>&1)
+    status=$?
+    if [ $status -ne 0 ] || printf '%s' "$out" | grep -qi "no such function\|not found\|error"; then
+        echo "pulsar: unknown command '$fn' (see: pulsar help)" >&2
+        exit 2
+    fi
+    [ -n "$out" ] && printf '%s\n' "$out"
+    ;;
+help | -h | --help | "")
+    usage
+    ;;
+*)
+    echo "pulsar: unknown action '$1'" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

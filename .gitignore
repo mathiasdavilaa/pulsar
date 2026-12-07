@@ -1,0 +1,12 @@
+# Only the shell is published: inspiration material, archived layouts and coding
+# agent files stay local.
+/references/
+/attic/
+/CLAUDE.md
+/.claude/
+AGENTS.md
+GEMINI.md
+
+# nix build outputs
+result
+result-*

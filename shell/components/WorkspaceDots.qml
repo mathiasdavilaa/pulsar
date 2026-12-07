@@ -1,0 +1,84 @@
+import QtQuick
+import qs.config
+import qs.services
+
+// Horizontal workspace dots; the active one is a primary cookie that slides and
+// turns a little on every switch (Zenith). Click focuses, scroll navigates.
+Item {
+    id: root
+
+    required property string output
+    property int slot: 16
+    property int cookieSize: 18
+
+    readonly property var list: Niri.workspacesOn(output)
+    readonly property int activeIndex: Math.max(0, list.findIndex(w => w.is_active))
+
+    implicitWidth: list.length * slot
+    implicitHeight: cookieSize + 4
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        onWheel: wheel => Niri.focusWorkspaceRelative(root.output, wheel.angleDelta.y > 0 ? -1 : 1)
+    }
+
+    Cookie {
+        id: cookie
+        width: root.cookieSize
+        height: root.cookieSize
+        anchors.verticalCenter: parent.verticalCenter
+        x: root.activeIndex * root.slot + (root.slot - width) / 2
+        color: (root.list[root.activeIndex]?.is_urgent ?? false) ? Appearance.m3.error : Appearance.m3.primary
+        Behavior on x { Anim {} }
+
+        property int turns: 0
+        rotation: turns * 45
+        Behavior on rotation { NumberAnimation { duration: Motion.move; easing.type: Easing.OutCubic } }
+        Connections {
+            target: root
+            function onActiveIndexChanged() { cookie.turns++; }
+        }
+    }
+
+    Row {
+        anchors.verticalCenter: parent.verticalCenter
+
+        // model = count (not the array), so delegates survive workspace switches
+        Repeater {
+            model: root.list.length
+
+            delegate: MouseArea {
+                id: dot
+                required property int index
+                readonly property var ws: root.list[index] ?? null
+                readonly property bool active: index === root.activeIndex
+                readonly property bool occupied: (ws?.active_window_id ?? null) !== null
+
+                width: root.slot
+                height: root.implicitHeight
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: mouse => {
+                    mouse.accepted = true;
+                    if (ws)
+                        Niri.focusWorkspace(ws.id);
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: dot.containsMouse && !dot.active ? 8 : 5
+                    height: width
+                    radius: width / 2
+                    opacity: dot.active ? 0 : 1
+                    color: (dot.ws?.is_urgent ?? false) ? Appearance.m3.error
+                        : dot.occupied || dot.containsMouse ? Appearance.m3.surfaceVariantFg
+                        : Appearance.m3.outlineVariant
+                    Behavior on width { Anim {} }
+                    Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+                    Behavior on color { ColorAnimation { duration: Motion.fade } }
+                }
+            }
+        }
+    }
+}

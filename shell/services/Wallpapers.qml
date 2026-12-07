@@ -1,0 +1,100 @@
+pragma Singleton
+
+import QtQuick
+import Qt.labs.folderlistmodel
+import Quickshell
+import Quickshell.Io
+
+// Wallpaper folder and current wallpaper. State is persisted to
+// $XDG_STATE_HOME/quickshell/by-shell/<id>/wallpaper.json (Quickshell.statePath).
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME") ?? ""
+
+    readonly property string directory: state.directory
+    readonly property string current: state.current
+    readonly property alias model: folder   // roles: filePath, fileName, fileUrl
+    readonly property int count: folder.count
+    property string error: ""
+
+    function expand(p) {
+        p = (p ?? "").trim();
+        if (p === "~" || p.startsWith("~/"))
+            p = home + p.slice(1);
+        while (p.length > 1 && p.endsWith("/"))
+            p = p.slice(0, -1);
+        return p;
+    }
+
+    function toUrl(path) {
+        return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : "";
+    }
+
+    // Validate the folder asynchronously; only switch if it exists.
+    function setDirectory(p) {
+        const path = expand(p);
+        if (!path.startsWith("/")) {
+            error = "Use an absolute path or ~/…";
+            return;
+        }
+        error = "";
+        check.candidate = path;
+        check.command = ["test", "-d", path];
+        check.running = true;
+    }
+
+    function set(path) {
+        if (!path || path === state.current)
+            return;
+        state.current = path;
+    }
+
+    function indexOf(path) {
+        for (let i = 0; i < folder.count; i++)
+            if (folder.get(i, "filePath") === path)
+                return i;
+        return -1;
+    }
+
+    Process {
+        id: check
+        property string candidate: ""
+        onExited: code => {
+            if (code === 0) {
+                state.directory = candidate;
+                root.error = "";
+            } else {
+                root.error = "Folder not found: " + candidate;
+            }
+        }
+    }
+
+    FolderListModel {
+        id: folder
+        folder: root.toUrl(root.directory)
+        showDirs: false
+        showDotAndDotDot: false
+        showHidden: false
+        caseSensitive: false
+        sortField: FolderListModel.Name
+        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.avif", "*.jxl", "*.tif", "*.tiff"]
+    }
+
+    FileView {
+        path: Quickshell.statePath("wallpaper.json")
+        watchChanges: false
+        printErrors: false
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound)
+                writeAdapter();
+        }
+
+        JsonAdapter {
+            id: state
+            property string directory: root.home + "/Pictures"
+            property string current: ""
+        }
+    }
+}
