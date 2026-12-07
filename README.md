@@ -100,7 +100,7 @@ The notch at the top of the screen has a few stages:
 - **Hover** it to peek: workspaces and the focused app, the agents button, the date and time, the song playing, the notifications bell, network, Bluetooth and batteries.
 - **Click** it to open the control center.
 
-When something opens, the notch reshapes around it, and it stays until you press Esc or click outside it. Panels stack: open Settings from the control center, then the wallpaper picker from Settings, and Esc (or the back arrow) walks back the same way, one panel at a time. After Esc steps back, the notch closes a second later unless the pointer is on it; with nothing underneath, Esc closes it.
+When something opens, the notch reshapes around it, and it stays until you press Esc or click outside it. Panels stack: open Settings from the control center, then the wallpaper picker from Settings, and Esc (or the back arrow) walks back the same way, one panel at a time. After Esc steps back, the notch closes a second later unless the pointer is on it; with nothing underneath, Esc closes it. A panel opened from the command line or a keybind (`pulsar call …`) takes the keyboard, so Esc works right away; one opened with the pointer gets it once you click it.
 
 ### The control center
 

@@ -42,9 +42,19 @@ Singleton {
             stack = stack.concat([view]);
         else if (expanded !== output || requests.includes(v))
             stack = [];
+        if (expanded !== output)
+            byCommand = false;
         view = v;
         expanded = output;
         pinned = !requests.includes(v);
+    }
+    // Opened by a command (`pulsar call`, a keybind) rather than a click: the island then
+    // takes the keyboard (Island's keyboardFocus), so Esc reaches it at once; a click-
+    // opened one only gets the keyboard once clicked. Lasts until the island closes.
+    property bool byCommand: false
+    function openByCommand(output, v) {
+        open(output, v);
+        byCommand = !requests.includes(v);
     }
     // kept for the pills, which open their panels the same way
     function openPinned(output, v) {
@@ -85,6 +95,7 @@ Singleton {
         expanded = "";
         pinned = false;
         stack = [];
+        byCommand = false;
     }
 
     function focusedOutput() {
@@ -102,7 +113,7 @@ Singleton {
         if (arg === "close" || (arg !== "open" && isOpen))
             collapse();
         else
-            open(out, v);
+            openByCommand(out, v);
         return expanded === out && view === v ? "open" : "closed";
     }
     function onOff(current, arg) {
@@ -179,7 +190,7 @@ Singleton {
             if (a === "" || a === "open" || a === "close")
                 return root.toggleView("launcher", a);
             root.launcherQuery = a; // the launcher takes it as it opens (or now, if open)
-            root.open(root.focusedOutput(), "launcher");
+            root.openByCommand(root.focusedOutput(), "launcher");
             return "open";
         }
         function dashboard(arg: string): string { return root.toggleView("dashboard", arg); }
@@ -317,7 +328,7 @@ Singleton {
             return "today" + (time ? " at " + time : "") + ": " + text;
         }
         function remindPrompt(arg: string): string {
-            root.open(root.focusedOutput(), "remind");
+            root.openByCommand(root.focusedOutput(), "remind");
             return "open";
         }
         // the focused monitor, over DDC/CI (services/Brightness.qml)

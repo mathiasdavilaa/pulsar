@@ -90,9 +90,11 @@ PanelWindow {
 
     WlrLayershell.namespace: "shell-island"
     WlrLayershell.layer: WlrLayer.Top
-    // the launcher, the reminder prompt and the password prompt take the keyboard
-    // outright (so you can type at once); other expanded views only on demand
-    WlrLayershell.keyboardFocus: stage === "launcher" || stage === "remind" || stage === "auth" ? WlrKeyboardFocus.Exclusive
+    // the launcher, the reminder prompt, the password prompt and anything a command
+    // opened (so Esc works without a click: ShellState.byCommand) take the keyboard
+    // outright; other expanded views only on demand (once clicked)
+    WlrLayershell.keyboardFocus: stage === "launcher" || stage === "remind" || stage === "auth"
+        || (expanded && ShellState.byCommand) ? WlrKeyboardFocus.Exclusive
         : expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Only the island, the satellite pills and (in focus mode) the
