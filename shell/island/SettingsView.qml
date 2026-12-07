@@ -37,7 +37,15 @@ Item {
     implicitHeight: 500
 
     onPageChanged: flick.contentY = 0
-    onVisibleChanged: if (!visible) page = "general"
+    onVisibleChanged: if (!visible) {
+        page = "general";
+        wsOutput = output;
+    }
+
+    // the Workspaces page: the connected monitors, and whose names it shows (the one
+    // the settings opened on, at first)
+    readonly property var monitors: Quickshell.screens.map(s => s.name)
+    property string wsOutput: output
 
     // ================= the pages list =================
     Column {
@@ -323,19 +331,31 @@ Item {
                 }
                 Group {
                     title: "Names"
+                    // with more than one monitor, each has its own names: pick whose
+                    SRow {
+                        visible: root.monitors.length > 1
+                        height: visible ? 54 : 0
+                        title: "Monitor"
+                        hint: "Each monitor names its own workspaces"
+                        Segmented {
+                            current: root.wsOutput
+                            model: root.monitors.map(m => ({ key: m, label: m }))
+                            onPicked: k => root.wsOutput = k
+                        }
+                    }
                     Repeater {
-                        // the positions in use on any monitor, at least five
-                        model: Math.max(5, Settings.workspaceNames.length,
-                            ...Niri.workspaces.map(w => w.idx))
+                        // the positions in use on that monitor, at least five
+                        model: Math.max(5, Settings.workspaceNamesOn(root.wsOutput).length,
+                            ...Niri.workspacesOn(root.wsOutput).map(w => w.idx))
                         delegate: SRow {
                             required property int index
                             title: "Workspace " + (index + 1)
-                            hint: index === 0 ? "By position, on every monitor" : ""
+                            hint: index === 0 ? (root.monitors.length > 1 ? "By position, on " + root.wsOutput : "By position") : ""
                             Field {
                                 width: 200
-                                text: Settings.workspaceNames[index] ?? ""
+                                text: Settings.workspaceNamesOn(root.wsOutput)[index] ?? ""
                                 placeholder: "No name"
-                                onCommitted: t => Settings.setWorkspaceName(index + 1, t)
+                                onCommitted: t => Settings.setWorkspaceName(root.wsOutput, index + 1, t)
                             }
                         }
                     }

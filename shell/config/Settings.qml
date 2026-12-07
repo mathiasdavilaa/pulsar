@@ -59,26 +59,39 @@ Singleton {
     property alias launcherLearns: s.launcherLearns // apps you use most come first
     property alias launcherSources: s.launcherSources // a badge for where each app comes from
     property alias launcherSourcesDefault: s.launcherSourcesDefault // … also for the system's own packages
-    // names for workspaces by position (1, 2, 3… on each monitor); shown when you switch
-    // to one. Your data, not a preference: resetAll() leaves them.
+    // names for workspaces by position (1, 2, 3…), per monitor: { "DP-3": ["Web", …] }.
+    // `workspaceNames` is the shared list from before names were per monitor: a monitor
+    // with no list of its own still uses it. Shown when you switch to one. Your data,
+    // not a preference: resetAll() leaves them.
+    // the source of truth is this plain property, mirrored into the adapter to be saved
+    // (reading an object back from the adapter right after writing it gives the old one)
+    property var workspaceNamesByOutput: ({})
     property alias workspaceNames: s.workspaceNames
     property alias workspaceSwitchCookie: s.workspaceSwitchCookie // the name rolls by on a cookie when you switch
 
-    // the name of a niri workspace: ours for its position, else the one niri's config gives it
+    function workspaceNamesOn(output) {
+        return workspaceNamesByOutput[output] ?? workspaceNames;
+    }
+
+    // the name of a niri workspace: ours for its monitor and position, else the one
+    // niri's config gives it
     function workspaceName(ws) {
         if (!ws)
             return "";
-        return (workspaceNames[ws.idx - 1] ?? "").trim() || (ws.name ?? "");
+        return (workspaceNamesOn(ws.output)[ws.idx - 1] ?? "").trim() || (ws.name ?? "");
     }
 
-    function setWorkspaceName(idx, name) {
-        const list = workspaceNames.slice();
+    function setWorkspaceName(output, idx, name) {
+        const list = workspaceNamesOn(output).slice();
         while (list.length < idx)
             list.push("");
         list[idx - 1] = name.trim();
         while (list.length > 0 && list[list.length - 1] === "")
             list.pop();
-        workspaceNames = list;
+        const all = Object.assign({}, workspaceNamesByOutput);
+        all[output] = list;
+        workspaceNamesByOutput = all;
+        s.workspaceNamesByOutput = all;
     }
 
     // what the time looks like everywhere
@@ -131,7 +144,10 @@ Singleton {
         property bool ready: false
         // only after the first load, so the adapter's defaults never overwrite it
         onAdapterUpdated: if (ready) writeAdapter()
-        onLoaded: ready = true
+        onLoaded: {
+            root.workspaceNamesByOutput = s.workspaceNamesByOutput ?? {};
+            ready = true;
+        }
         onLoadFailed: err => {
             ready = true;
             if (err === FileViewError.FileNotFound)
@@ -174,6 +190,7 @@ Singleton {
             property bool launcherSources: true
             property bool launcherSourcesDefault: false
             property var workspaceNames: []
+            property var workspaceNamesByOutput: ({})
             property bool workspaceSwitchCookie: true
         }
     }

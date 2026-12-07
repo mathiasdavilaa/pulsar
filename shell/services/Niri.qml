@@ -43,6 +43,18 @@ Singleton {
         action("FocusWorkspace", { reference: { Id: id } });
     }
 
+    // The monitors that have workspaces, in a stable order.
+    readonly property var outputs: [...new Set(workspaces.map(w => w.output))].sort()
+
+    // Send a workspace to the next monitor (a trial: right-click on a workspace dot).
+    function moveWorkspaceToNextMonitor(id, from) {
+        const list = outputs;
+        if (list.length < 2)
+            return;
+        const to = list[(list.indexOf(from) + 1) % list.length];
+        action("MoveWorkspaceToMonitor", { output: to, reference: { Id: id } });
+    }
+
     // Focus the neighbor (dir = ±1) of the active workspace on the given output.
     function focusWorkspaceRelative(output, dir) {
         const list = workspacesOn(output);

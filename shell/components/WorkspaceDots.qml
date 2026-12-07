@@ -3,7 +3,8 @@ import qs.config
 import qs.services
 
 // Horizontal workspace dots; the active one is a primary cookie that slides and
-// rolls toward the workspace it moves to (Zenith). Click focuses, scroll navigates.
+// rolls toward the workspace it moves to (Zenith). Click focuses, scroll navigates,
+// right-click sends one to the next monitor.
 Item {
     id: root
 
@@ -66,9 +67,15 @@ Item {
                 height: root.implicitHeight
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                // right-click sends the workspace to the next monitor (a trial)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: mouse => {
                     mouse.accepted = true;
-                    if (ws)
+                    if (!ws)
+                        return;
+                    if (mouse.button === Qt.RightButton)
+                        Niri.moveWorkspaceToNextMonitor(ws.id, root.output);
+                    else
                         Niri.focusWorkspace(ws.id);
                 }
 
