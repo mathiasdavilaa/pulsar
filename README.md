@@ -116,7 +116,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 
 | Panel | What it does |
 |---|---|
-| Sound | volume, mute, output device |
+| Sound | the volume and mute; the output device and the microphone (level, mute, which one, and which apps are using it); a mixer with every app playing sound on its own slider (its icon mutes it) |
 | Network | live ping, packet loss and traffic, a speed test, the DNS provider |
 | Bluetooth | paired devices: connect, disconnect, scan and pair |
 | Power | device batteries and the power profile |

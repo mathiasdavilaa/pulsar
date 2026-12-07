@@ -31,6 +31,22 @@ Singleton {
             || Quickshell.iconPath("application-x-executable", true);
     }
 
+    // the desktop entry for a program known only by a loose name (a PipeWire stream's
+    // application.name or binary: "zen" for zen-beta.desktop): the id itself, else an
+    // entry whose id, name or startup class starts with it; null if none
+    function guess(name) {
+        const n = String(name ?? "").toLowerCase();
+        if (!n)
+            return null;
+        const direct = DesktopEntries.byId(n);
+        if (direct)
+            return direct;
+        const all = DesktopEntries.applications.values;
+        return all.find(e => (e.id ?? "").toLowerCase().startsWith(n) || (e.startupClass ?? "").toLowerCase() === n)
+            ?? all.find(e => (e.name ?? "").toLowerCase().startsWith(n))
+            ?? null;
+    }
+
     function name(appId) {
         return entry(appId)?.name ?? appId ?? "";
     }
