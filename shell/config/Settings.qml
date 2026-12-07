@@ -63,7 +63,8 @@ Singleton {
     // names for workspaces by position (1, 2, 3… on each monitor); shown when you switch
     // to one. Your data, not a preference: resetAll() leaves them.
     property alias workspaceNames: s.workspaceNames
-    property alias workspaceNameStyle: s.workspaceNameStyle // how a name shows: "subtle" (small, low) | "cookie" (big)
+    property alias workspaceSwitchCookie: s.workspaceSwitchCookie // the name rolls by on a cookie when you switch
+    property alias workspaceOverviewTabs: s.workspaceOverviewTabs // niri's overview: named workspaces get a frame and a tab
 
     // the name of a niri workspace: ours for its position, else the one niri's config gives it
     function workspaceName(ws) {
@@ -122,7 +123,8 @@ Singleton {
         launcherLearns = true;
         launcherSources = true;
         launcherSourcesDefault = false;
-        workspaceNameStyle = "subtle";
+        workspaceSwitchCookie = true;
+        workspaceOverviewTabs = true;
     }
 
     FileView {
@@ -177,7 +179,8 @@ Singleton {
             property bool launcherSources: true
             property bool launcherSourcesDefault: false
             property var workspaceNames: []
-            property string workspaceNameStyle: "subtle"
+            property bool workspaceSwitchCookie: true
+            property bool workspaceOverviewTabs: true
         }
     }
 }

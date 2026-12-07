@@ -318,16 +318,23 @@ Item {
             Page {
                 key: "workspaces"
                 title: "Workspaces"
-                subtitle: "Switching to a named one shows its name for a second"
+                subtitle: "Names that show where you are"
                 Group {
-                    title: "On switching"
+                    title: "Where names show"
                     SRow {
-                        title: "Style"
-                        hint: Settings.workspaceNameStyle === "cookie" ? "A big cookie with the name" : "A small mark low on the screen"
-                        Segmented {
-                            current: Settings.workspaceNameStyle
-                            model: [{ key: "subtle", label: "Subtle" }, { key: "cookie", label: "Cookie" }]
-                            onPicked: k => Settings.workspaceNameStyle = k
+                        title: "Name on switch"
+                        hint: "A cookie with the name rolls by when you switch to a named one"
+                        Toggle {
+                            checked: Settings.workspaceSwitchCookie
+                            onToggled: Settings.workspaceSwitchCookie = !Settings.workspaceSwitchCookie
+                        }
+                    }
+                    SRow {
+                        title: "Tabs in the overview"
+                        hint: "In niri's overview, named ones get a frame and a tab with the name"
+                        Toggle {
+                            checked: Settings.workspaceOverviewTabs
+                            onToggled: Settings.workspaceOverviewTabs = !Settings.workspaceOverviewTabs
                         }
                     }
                 }

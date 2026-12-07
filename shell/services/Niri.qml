@@ -18,6 +18,46 @@ Singleton {
 
     readonly property var focusedWindow: focusedWindowId !== null ? (windows[focusedWindowId] ?? null) : null
 
+    // How niri lays out and animates its overview, read from its config (niri doesn't
+    // tell over IPC where workspaces are): workspaces scaled by `zoom`, stacked with
+    // a gap of a tenth of their height, the active one centred. Springs are niri's
+    // {damping, stiffness}; `slowdown` stretches every animation; `animate` false
+    // when animations are off. Defaults are niri's own.
+    property var overviewLook: ({
+            zoom: 0.5,
+            slowdown: 1,
+            animate: true,
+            open: { damping: 1, stiffness: 800 },
+            switch: { damping: 1, stiffness: 1000 }
+        })
+
+    function _parseConfig(text) {
+        const num = (re, d) => {
+            const m = text.match(re);
+            return m ? Number(m[1]) : d;
+        };
+        const spring = (name, d) => {
+            const m = text.match(new RegExp(name + "\\s*\\{[^}]*?spring\\s+damping-ratio=([\\d.]+)\\s+stiffness=([\\d.]+)"));
+            return m ? { damping: Number(m[1]), stiffness: Number(m[2]) } : d;
+        };
+        overviewLook = {
+            zoom: Math.max(0.0001, Math.min(0.75, num(/^\s*zoom\s+([\d.]+)/m, 0.5))),
+            slowdown: Math.max(0.001, num(/^\s*slowdown\s+([\d.]+)/m, 1)),
+            animate: !/animations\s*\{\s*off\b/.test(text),
+            open: spring("overview-open-close", { damping: 1, stiffness: 800 }),
+            switch: spring("workspace-switch", { damping: 1, stiffness: 1000 })
+        };
+    }
+
+    FileView {
+        path: Quickshell.env("NIRI_CONFIG")
+            || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/niri/config.kdl"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root._parseConfig(text())
+    }
+
     function workspacesOn(output) {
         return workspaces.filter(w => w.output === output);
     }
