@@ -5,7 +5,7 @@ import qs.services
 
 // The timer satellite (a SatellitePill): a ring along the badge cookie's outline
 // shows the countdown's progress (or, with only the stopwatch running, the current
-// minute); beside it the time in Geist Mono. Paused, it all dims. Opens nothing yet.
+// minute); beside it the time in Geist Mono. Paused, it all dims. A click opens the clock panel.
 SatellitePill {
     id: root
 
@@ -16,7 +16,7 @@ SatellitePill {
     readonly property bool paused: showsTimer ? !Timers.running : !Timers.swRunning
     readonly property bool hovered: containsMouse
 
-    cursorShape: Qt.ArrowCursor
+    cursorShape: Qt.PointingHandCursor // it opens the clock panel
     contentWidth: text.implicitWidth
     badgeColor: "transparent"
     badge: CookieRing {

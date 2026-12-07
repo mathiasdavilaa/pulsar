@@ -40,6 +40,14 @@ Singleton {
     function open(output, v) {
         view = v;
         expanded = output;
+        pinned = false;
+    }
+    // A panel opened from a pill stays until a click outside it (ClickCatcher) or Esc:
+    // the pointer leaving doesn't close it.
+    property bool pinned: false
+    function openPinned(output, v) {
+        open(output, v);
+        pinned = true;
     }
 
     function toggle(output, v) {
@@ -55,6 +63,7 @@ Singleton {
 
     function collapse() {
         expanded = "";
+        pinned = false;
     }
 
     function focusedOutput() {

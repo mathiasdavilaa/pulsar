@@ -12,6 +12,7 @@ Pulsar is colored with the [Tracing](https://github.com/mathiasdavilaa/tracing-t
 - [Installing on NixOS](#installing-on-nixos)
 - [Running it](#running-it)
 - [A tour](#a-tour)
+- [Your apps follow the colors](#your-apps-follow-the-colors)
 - [Settings](#settings)
 - [The `pulsar` command](#the-pulsar-command)
 - [Keybindings](#keybindings)
@@ -141,8 +142,10 @@ Pills slide out of the notch for what's going on right now. All of them share on
 | Pill | Shows |
 |---|---|
 | **Media** | the album art turning like a record, an equalizer that becomes ‖ when paused. Click it to grow it into the media panel; scroll on it to skip tracks. |
-| **Timer** | a ring with the countdown (or the stopwatch's current minute) and the time |
+| **Timer** | a ring with the countdown (or the stopwatch's current minute) and the time. Click it to open the clock panel. |
 | **Agent** | while Claude works: *Working*. Waiting for your permission: *Needs you*. Finished: its last message for a moment. Click it to see the task's progress. |
+
+What a pill opens stays open until you click outside it (or press Esc), even if the pointer wanders off.
 
 At most **two** pills show at a time (one to three in the settings). When there are more, the more important ones win: Pulsar weighs what each is doing (in use, waiting on you, time running out, playing or paused, something that just happened) plus your own Low/Normal/High per pill in Settings → Island. An agent waiting for your permission beats music that is paused; a timer's last minute rises. `pulsar call pills` shows the ranking and why.
 
@@ -169,13 +172,17 @@ Turn focus mode on from the control center tile or with `pulsar call focus`. Whi
 
 Pulsar is the polkit agent. When something asks for your password (`pkexec`, a settings tool…), the notch turns into a password prompt: Enter to authenticate, Esc to cancel.
 
+## Your apps follow the colors
+
+Pulsar can color the rest of your desktop along with itself, through [matugen](https://github.com/InioX/matugen) and the templates in `shell/matugen/`: kitty, niri's focus ring and borders, GTK 3/4 apps, Zed, Vesktop and fish. With the **Tracing** theme they get the fixed Tracing palette; with **Wallpaper**, a Material You palette from your wallpaper, again every time it changes. Each template writes a colors file next to the app's config (see `shell/matugen/config.toml`); the app's own config has to include it (e.g. `include colors.conf` in kitty, `include optional=true "colors.kdl"` in niri). Turn it off in Settings → General → "Color the desktop too".
+
 ## Settings
 
 The cog in the control center (in the calendar's top-right corner) opens the settings, or run `pulsar call settings`. Every change applies at once and is kept.
 
 | Page | What you can change |
 |---|---|
-| General | the layout (island or bar), the colors (Tracing or from your wallpaper), the 24-hour clock, the first day of the week, the terminal for terminal apps |
+| General | the layout (island or bar), the colors (Tracing or from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps |
 | Island | the notch height, its border, how soon it peeks on hover, how soon it closes when the pointer leaves, how many pills show at once (1–3) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
 | Notifications | how long a pop-up shows, how long they're kept, clear all, each sound on or off, focus mode and what it does (tuck the pills, hold notifications, let critical ones through) |

@@ -30,8 +30,12 @@ usage() {
 launch() {
     env -u QT_QPA_PLATFORMTHEME setsid -f qs -p "$shell" >/dev/null 2>&1 </dev/null
 }
-# (also one started from the repo root as `qs -p shell`)
-pids() { pgrep -f "quickshell -p ($shell|shell)/?\$" ; }
+# any Pulsar: this copy, one started from the repo root as `qs -p shell`, or an
+# installed one in the Nix store (two at once would draw two islands)
+pids() { pgrep -f "quickshell -p ($shell|shell|/nix/store/[^ ]*-pulsar-[^ ]*/share/pulsar)/?\$" ; }
+# installed by the NixOS module: the user service runs it, so start, stop and
+# restart go through systemd (and run the installed version)
+service() { systemctl --user is-enabled --quiet pulsar.service 2>/dev/null; }
 stop() {
     p=$(pids)
     [ -n "$p" ] && kill $p
@@ -39,18 +43,24 @@ stop() {
 }
 
 case "$1" in
+
 start)
+    if service; then systemctl --user start pulsar.service; exit; fi
     running && { echo "pulsar: already running" >&2; exit 1; }
     launch
     ;;
+
 restart)
+    if service; then systemctl --user restart pulsar.service; exit; fi
     stop
     launch
     ;;
 run)
     exec env -u QT_QPA_PLATFORMTHEME qs -p "$shell"
     ;;
+
 stop)
+    if service; then systemctl --user stop pulsar.service; exit; fi
     stop
     ;;
 call)

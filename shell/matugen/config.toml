@@ -1,0 +1,50 @@
+# Matugen: colors for the desktop's apps, generated from the wallpaper.
+#   matugen -c <this file> image <wallpaper> -m dark
+# Each template writes a colors file next to an app's own config, which only
+# includes it (the system flake keeps those include lines). Apps reload live
+# where they can: kitty on SIGUSR1; niri, Zed and Vesktop watch their files;
+# GTK apps pick the colors up when reopened. fish and starship use the 16
+# terminal colors by name, so they follow kitty.
+
+[config]
+source_color_index = 0 # the most dominant color, without asking
+
+# Fixed hues for the terminal and syntax colors, harmonized toward the wallpaper:
+# `colors.red` etc. in the templates (and `on_red_container` for a lighter one).
+[config.custom_colors]
+red = "#e8acaa"
+orange = "#e3b295"
+yellow = "#c8bf8b"
+green = "#a0cba5"
+cyan = "#86cbd3"
+blue = "#a2c0eb"
+magenta = "#c6b4e4"
+
+[templates.kitty]
+input_path = "./templates/kitty.conf"
+output_path = "~/.config/kitty/colors.conf"
+post_hook = "pkill -USR1 -x kitty || true"
+
+[templates.niri]
+input_path = "./templates/niri.kdl"
+output_path = "~/.config/niri/colors.kdl"
+
+[templates.gtk3]
+input_path = "./templates/gtk.css"
+output_path = "~/.config/gtk-3.0/matugen.css"
+
+[templates.gtk4]
+input_path = "./templates/gtk.css"
+output_path = "~/.config/gtk-4.0/matugen.css"
+
+[templates.zed]
+input_path = "./templates/zed.json"
+output_path = "~/.config/zed/themes/matugen.json"
+
+[templates.vesktop]
+input_path = "./templates/vesktop.css"
+output_path = "~/.config/vesktop/themes/matugen.theme.css"
+
+[templates.fish]
+input_path = "./templates/fish.theme"
+output_path = "~/.config/fish/themes/Matugen.theme"

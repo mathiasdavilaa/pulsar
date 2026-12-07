@@ -13,6 +13,9 @@ import qs.island
 import qs.wallpaper
 
 ShellRoot {
+    // the desktop's apps follow the theme (see services/SystemColors.qml)
+    Component.onCompleted: SystemColors.enabled
+
     // The palette is generated from the current wallpaper.
     Binding {
         target: Appearance
@@ -23,6 +26,12 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         Wallpaper {}
+    }
+
+    // before the islands, so it stays beneath them (see ClickCatcher)
+    Variants {
+        model: Quickshell.screens
+        ClickCatcher {}
     }
 
     Variants {

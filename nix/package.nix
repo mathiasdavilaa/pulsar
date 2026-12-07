@@ -3,6 +3,7 @@
   stdenvNoCC,
   makeWrapper,
   quickshell,
+  matugen,
   perl,
   pipewire,
   libnotify,
@@ -19,11 +20,12 @@
 }:
 
 let
-  # what the shell and its scripts call: qs itself, sounds (pw-play), the timer's
+  # what the shell and its scripts call: qs itself, the apps' colors (matugen), sounds (pw-play), the timer's
   # and reminders' notifications (notify-send), the network panel (nmcli, ip,
   # ping, curl), the small helpers (perl) and the usual tools
   runtimeDeps = [
     quickshell
+    matugen
     perl
     pipewire
     libnotify

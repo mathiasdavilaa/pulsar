@@ -147,6 +147,14 @@ Item {
                             onPicked: k => Appearance.theme = k
                         }
                     }
+                    SRow {
+                        title: "Color the desktop too"
+                        hint: "kitty, niri, GTK, Zed, Vesktop and fish follow these colors (matugen)"
+                        Toggle {
+                            checked: Settings.systemColors
+                            onToggled: Settings.systemColors = !Settings.systemColors
+                        }
+                    }
                     SRow { soon: true; title: "Accent color"; hint: "A hue for lit things, over Tracing's monochrome" }
                     SRow { soon: true; title: "Font and size"; hint: "The interface font and its scale" }
                 }

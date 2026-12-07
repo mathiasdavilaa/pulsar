@@ -16,6 +16,8 @@ Singleton {
     // ---- general ----
     property alias layout: s.layout             // "notch" | "bar" (ShellState.mode follows it)
     property alias theme: s.theme               // "tracing" | "wallpaper" (Appearance.theme)
+    property alias systemColors: s.systemColors // the desktop's apps follow the theme (SystemColors, matugen)
+    property alias systemColorsApplied: s.systemColorsApplied // what was last applied ("tracing" | "wallpaper:<path>")
     // ---- island ----
     property alias maxPills: s.maxPills         // satellite pills at once (1–3)
     // how much each pill matters to the user: -1 low, 0 normal, 1 high (PillPriority)
@@ -65,6 +67,7 @@ Singleton {
     function resetAll() {
         layout = "notch";
         theme = "tracing";
+        systemColors = true;
         maxPills = 2;
         pillPrioMedia = 0;
         pillPrioTimer = 0;
@@ -114,6 +117,8 @@ Singleton {
             id: s
             property string layout: "notch"
             property string theme: "tracing"
+            property bool systemColors: true
+            property string systemColorsApplied: ""
             property int maxPills: 2
             property int pillPrioMedia: 0
             property int pillPrioTimer: 0

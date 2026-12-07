@@ -258,7 +258,7 @@ PanelWindow {
             cornerRadius: mediaSat.cornerRadius
             contentOpacity: mediaSat.contentOpacity
             borderOpacity: mediaSat.borderOpacity
-            onActivated: if (!win.mediaOpen) ShellState.open(win.output, "media")
+            onActivated: if (!win.mediaOpen) ShellState.openPinned(win.output, "media")
         }
         // the media panel lives inside the satellite, over the pill, and fades in as it grows
         MediaView {
@@ -284,6 +284,8 @@ PanelWindow {
         TimerPill {
             id: timerPill
             anchors.fill: parent
+            // opens the clock panel (timer and stopwatch), pinned like the others
+            onClicked: ShellState.openPinned(win.output, "clock")
             cornerRadius: timerSat.cornerRadius
             contentOpacity: timerSat.contentOpacity
             borderOpacity: timerSat.borderOpacity
@@ -316,7 +318,7 @@ PanelWindow {
                 if (Agents.pending.length > 0)
                     ShellState.open(win.output, "approval");
                 else if (!win.agentOpen)
-                    ShellState.open(win.output, "agent");
+                    ShellState.openPinned(win.output, "agent");
             }
         }
         // what the pill grows into: the task's progress, or the plan usage
@@ -681,7 +683,8 @@ PanelWindow {
             win.peeking = false;
             // never while typing: the keyboard holds it open until Esc
             // (requests waiting on an answer never close on their own)
-            if (win.expanded && win.touched && !["wallpaper", "approval", "auth", "consent"].includes(win.stage) && !win.typing)
+            // (a panel opened from a pill stays: only a click outside or Esc close it)
+            if (win.expanded && win.touched && !ShellState.pinned && !["wallpaper", "approval", "auth", "consent"].includes(win.stage) && !win.typing)
                 ShellState.collapse();
         }
     }
