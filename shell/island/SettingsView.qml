@@ -320,6 +320,18 @@ Item {
                 title: "Workspaces"
                 subtitle: "Switching to a named one shows its name for a second"
                 Group {
+                    title: "On switching"
+                    SRow {
+                        title: "Style"
+                        hint: Settings.workspaceNameStyle === "cookie" ? "A big cookie with the name" : "A small mark low on the screen"
+                        Segmented {
+                            current: Settings.workspaceNameStyle
+                            model: [{ key: "subtle", label: "Subtle" }, { key: "cookie", label: "Cookie" }]
+                            onPicked: k => Settings.workspaceNameStyle = k
+                        }
+                    }
+                }
+                Group {
                     title: "Names"
                     Repeater {
                         // the positions in use on any monitor, at least five
