@@ -117,9 +117,9 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Panel | What it does |
 |---|---|
 | Sound | the volume and mute; the output device and the microphone (level, mute, which one, and which apps are using it); a mixer with every app playing sound on its own slider (its icon mutes it) |
-| Network | live ping, packet loss and traffic, a speed test, the DNS provider |
-| Bluetooth | paired devices: connect, disconnect, scan and pair |
-| Power | device batteries and the power profile |
+| Network | Ethernet and Wi-Fi tiles (the Wi-Fi one turns the radio on and off), live ping, loss, traffic and address, the Wi-Fi networks around (click to connect; a secured one asks for its password in place; connected or saved ones offer Disconnect and Forget), a speed test, the DNS provider |
+| Bluetooth | tiles for the radio and a scan; paired devices (click to connect, ⋯ for Disconnect and Forget, their battery when they report it) and, while scanning, what is nearby (click to pair) |
+| Power | the laptop battery (gauge, size, health, rate, time), every device battery as its own gauge (red when low), the power profile as three tiles |
 | Clock | the time with seconds, a countdown **timer** and a **stopwatch** with laps |
 | Reminders | reminders per day; give one a time and you get notified |
 | Notifications | everything still around; actions, dismiss, clear all |

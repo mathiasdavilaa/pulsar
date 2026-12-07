@@ -14,19 +14,27 @@ MouseArea {
     property string title: ""    // at the start, always shown (over the fill or the track)
     property string label: ""    // at the far end, while the fill doesn't reach it
     property bool dim: false     // muted: the fill and handle go quiet
+    property bool warn: false    // an alert (a low battery): the fill in the error colour
+    property bool wheelMoves: true // false: the wheel passes through (a list around it scrolls)
     signal moved(real v)
 
     implicitHeight: 40
     cursorShape: Qt.PointingHandCursor
     readonly property real fillW: height + (width - height - 10) * Math.max(0, Math.min(1, value))
-    readonly property color accent: dim ? Appearance.m3.outline : Appearance.m3.primary
+    readonly property color accent: warn ? Appearance.m3.error : dim ? Appearance.m3.outline : Appearance.m3.primary
 
     function at(x) {
         return Math.max(0, Math.min(1, (x - height / 2) / (width - height - 10)));
     }
     onPressed: mouse => moved(at(mouse.x))
     onPositionChanged: mouse => { if (pressed) moved(at(mouse.x)); }
-    onWheel: wheel => moved(Math.max(0, Math.min(1, value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
+    onWheel: wheel => {
+        if (!wheelMoves) {
+            wheel.accepted = false;
+            return;
+        }
+        moved(Math.max(0, Math.min(1, value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))));
+    }
 
     // the rest of the track, after the handle
     Rectangle {
@@ -63,7 +71,7 @@ MouseArea {
         anchors.verticalCenter: parent.verticalCenter
         code: s.code
         font.pixelSize: Math.round(s.height * 0.4)
-        color: s.dim ? Appearance.m3.surfaceContainerLowest : Appearance.m3.primaryFg
+        color: s.warn ? Appearance.m3.errorFg : s.dim ? Appearance.m3.surfaceContainerLowest : Appearance.m3.primaryFg
     }
     StyledText {
         id: titleText
@@ -75,7 +83,7 @@ MouseArea {
         text: s.title
         font.weight: Font.Medium
         // dark on the lit fill, light on the track
-        color: s.fillW > x + width / 2 ? (s.dim ? Appearance.m3.surfaceContainerLowest : Appearance.m3.primaryFg) : Appearance.m3.surfaceFg
+        color: s.fillW > x + width / 2 ? (s.warn ? Appearance.m3.errorFg : s.dim ? Appearance.m3.surfaceContainerLowest : Appearance.m3.primaryFg) : Appearance.m3.surfaceFg
     }
     StyledText {
         anchors.right: parent.right
@@ -84,7 +92,7 @@ MouseArea {
         visible: s.label !== ""
         text: s.label
         // like the title: dark once the fill reaches it
-        color: s.fillW > x + width / 2 ? (s.dim ? Appearance.m3.surfaceContainerLowest : Appearance.m3.primaryFg) : Appearance.m3.surfaceVariantFg
+        color: s.fillW > x + width / 2 ? (s.warn ? Appearance.m3.errorFg : s.dim ? Appearance.m3.surfaceContainerLowest : Appearance.m3.primaryFg) : Appearance.m3.surfaceVariantFg
         font.pixelSize: Appearance.font.small
         font.features: { "tnum": 1 }
     }

@@ -85,13 +85,14 @@ Item {
         Row {
             width: parent.width
             spacing: root.gap
-            RoundButton {
+            CircleButton {
                 size: 44
                 code: Audio.muted ? 0xF075F : 0xF057E // volume-off / volume-high
                 lit: Audio.muted
                 onClicked: Audio.toggleMute()
             }
             PillSlider {
+                wheelMoves: false // scrolling scrolls the panel, never a volume
                 width: parent.width - 44 - root.gap
                 height: 44
                 enabled: Audio.ready
@@ -107,7 +108,7 @@ Item {
         Row {
             width: parent.width
             spacing: root.gap
-            Tile {
+            PanelTile {
                 width: (parent.width - root.gap) / 2
                 code: 0xF04C3 // speaker
                 title: "Output"
@@ -116,7 +117,7 @@ Item {
                 chevron: true
                 onClicked: root.open = root.outputsOpen ? "" : "output"
             }
-            Tile {
+            PanelTile {
                 width: (parent.width - root.gap) / 2
                 code: Audio.micMuted ? 0xF036D : 0xF036C // microphone-off / microphone
                 title: "Microphone"
@@ -142,13 +143,14 @@ Item {
             visible: root.inputsOpen
             width: parent.width
             spacing: root.gap
-            RoundButton {
+            CircleButton {
                 size: 44
                 code: Audio.micMuted ? 0xF036D : 0xF036C // microphone-off / microphone
                 lit: Audio.micMuted
                 onClicked: Audio.toggleMicMute()
             }
             PillSlider {
+                wheelMoves: false // scrolling scrolls the panel, never a volume
                 width: parent.width - 44 - root.gap
                 height: 44
                 enabled: Audio.micReady
@@ -257,6 +259,7 @@ Item {
                             }
                         }
                         PillSlider {
+                            wheelMoves: false // the mixer scrolls; volumes don't
                             width: parent.width - 40 - root.gap
                             height: 40
                             value: app.muted ? 0 : (app.a?.volume ?? 0)
@@ -289,135 +292,20 @@ Item {
         spacing: 4
         Repeater {
             model: dl.model
-            delegate: MouseArea {
+            delegate: PillRow {
                 id: devRow
                 required property var modelData
-                readonly property bool current: modelData === dl.current
                 width: dl.width
-                height: 40
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                title: dl.name(modelData)
+                current: modelData === dl.current
                 onClicked: dl.picked(modelData)
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: devRow.current ? Appearance.m3.surfaceContainerHighest
-                        : devRow.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
-                }
-                StyledText {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    anchors.right: devCheck.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: dl.name(devRow.modelData)
-                    elide: Text.ElideRight
-                    color: devRow.current ? Appearance.m3.surfaceFg : Appearance.m3.surfaceVariantFg
-                }
                 Icon {
-                    id: devCheck
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
                     visible: devRow.current
+                    anchors.verticalCenter: parent.verticalCenter
                     code: 0xF012C // check
                     font.pixelSize: 14
                 }
             }
-        }
-    }
-
-    // a round tonal button (lit: the accent)
-    component RoundButton: MouseArea {
-        id: rb
-        property int size: 40
-        property int code
-        property bool lit: false
-        width: size
-        height: size
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: rb.lit ? Appearance.m3.primary : rb.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
-            Behavior on color { ColorAnimation { duration: Motion.fade } }
-        }
-        Icon {
-            anchors.centerIn: parent
-            code: rb.code
-            font.pixelSize: Math.round(rb.size * 0.4)
-            color: rb.lit ? Appearance.m3.primaryFg : Appearance.m3.surfaceFg
-        }
-    }
-
-    // a tile like the control center's: an icon in a circle concentric with the
-    // tile's round end, a title over a subtitle; lit in the accent when on
-    component Tile: MouseArea {
-        id: t
-        property int code
-        property string title
-        property string subtitle
-        property bool lit: false
-        property bool chevron: false
-        height: 56
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: t.lit ? Appearance.m3.primary : t.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
-            Behavior on color { ColorAnimation { duration: Motion.fade } }
-        }
-        Rectangle {
-            id: badge
-            x: (t.height - width) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: 40
-            height: 40
-            radius: 20
-            color: t.lit ? Qt.alpha(Appearance.m3.primaryFg, 0.12) : Appearance.m3.surfaceContainerHighest
-            Icon {
-                anchors.centerIn: parent
-                code: t.code
-                font.pixelSize: 17
-                color: t.lit ? Appearance.m3.primaryFg : Appearance.m3.surfaceFg
-            }
-        }
-        Column {
-            anchors.left: badge.right
-            anchors.leftMargin: 10
-            anchors.right: arrow.visible ? arrow.left : parent.right
-            anchors.rightMargin: arrow.visible ? 4 : 16
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-            StyledText {
-                width: parent.width
-                text: t.title
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                color: t.lit ? Appearance.m3.primaryFg : Appearance.m3.surfaceFg
-            }
-            StyledText {
-                width: parent.width
-                text: t.subtitle
-                font.pixelSize: Appearance.font.small
-                elide: Text.ElideRight
-                color: t.lit ? Appearance.m3.primaryFg : Appearance.m3.surfaceVariantFg
-                opacity: t.lit ? 0.75 : 1
-            }
-        }
-        Icon {
-            id: arrow
-            visible: t.chevron
-            anchors.right: parent.right
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            code: 0xF0142 // chevron-right
-            rotation: t.lit ? 90 : 0
-            font.pixelSize: 16
-            color: t.lit ? Appearance.m3.primaryFg : Appearance.m3.surfaceVariantFg
-            Behavior on rotation { Anim {} }
         }
     }
 }
