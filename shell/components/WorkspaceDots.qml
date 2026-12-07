@@ -3,7 +3,7 @@ import qs.config
 import qs.services
 
 // Horizontal workspace dots; the active one is a primary cookie that slides and
-// turns a little on every switch (Zenith). Click focuses, scroll navigates.
+// rolls toward the workspace it moves to (Zenith). Click focuses, scroll navigates.
 Item {
     id: root
 
@@ -32,12 +32,19 @@ Item {
         color: (root.list[root.activeIndex]?.is_urgent ?? false) ? Appearance.m3.error : Appearance.m3.primary
         Behavior on x { Anim {} }
 
+        // rolls toward where it goes: clockwise to the right, counter-
+        // clockwise to the left, one step per slot crossed
         property int turns: 0
+        property int lastIndex: 0  // set once, not bound: a binding could update before the handler runs
+        Component.onCompleted: lastIndex = root.activeIndex
         rotation: turns * 45
         Behavior on rotation { NumberAnimation { duration: Motion.move; easing.type: Easing.OutCubic } }
         Connections {
             target: root
-            function onActiveIndexChanged() { cookie.turns++; }
+            function onActiveIndexChanged() {
+                cookie.turns += root.activeIndex - cookie.lastIndex;
+                cookie.lastIndex = root.activeIndex;
+            }
         }
     }
 
