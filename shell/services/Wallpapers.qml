@@ -69,6 +69,19 @@ Singleton {
         return path;
     }
 
+    // the first picture in the folder whose name contains this (case aside); "" if none
+    function match(part) {
+        const p = String(part).trim().toLowerCase();
+        if (p === "")
+            return "";
+        for (let i = 0; i < folder.count; i++) {
+            const name = String(folder.get(i, "fileName")).toLowerCase();
+            if (name.includes(p))
+                return folder.get(i, "filePath");
+        }
+        return "";
+    }
+
     function indexOf(path) {
         for (let i = 0; i < folder.count; i++)
             if (folder.get(i, "filePath") === path)

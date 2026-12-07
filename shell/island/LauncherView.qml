@@ -22,6 +22,83 @@ Item {
     readonly property alias field: search
     property var results: Launcher.search(search.text)
 
+    // ---- commands (services/Commands.qml): a chip in the search bar ----
+    // Typing a command's word and a space (or Enter on its suggestion) puts its chip
+    // before the cursor; what follows is its argument. Backspace on an empty field or
+    // Esc takes the chip away.
+    property var cmd: null
+    property string armed: "" // a dangerous command waiting for its second Enter
+    function useCommand(c, rest) {
+        cmd = c;
+        search.text = rest ?? "";
+        search.forceActiveFocus();
+    }
+    function dropCommand() {
+        cmd = null;
+        search.text = "";
+    }
+    function runCommand(c, t) {
+        if (c.danger && armed !== c.key) {
+            armed = c.key; // "press Enter again"
+            return;
+        }
+        armed = "";
+        if (c.run(t) && !c.opens)
+            ShellState.collapse();
+    }
+
+    // ---- answers: what the search itself answers ----
+    // { code, title, detail, hint, run(), weak?, key? } or null: the active command's
+    // preview, else the calculator, else a command whose word you are typing. While
+    // one is shown it starts selected (a weak one, a word only begun, only when no
+    // app matches): Enter runs it; ↓ / Tab go into the apps, ↑ from the first comes back.
+    readonly property var answer: {
+        const t = search.text;
+        if (cmd) {
+            const p = cmd.preview(t);
+            return p ? { code: cmd.code, title: p.title, detail: p.detail, hint: "runs", key: cmd.key, run: () => root.runCommand(cmd, t) } : null;
+        }
+        if (Settings.launcherCalculator) {
+            const r = Calculator.evaluate(t);
+            if (r)
+                return { code: 0xF00EC, title: r.text, detail: r.expr + " =", hint: "copies", mono: true, run: () => root.copy(Calculator.plain(r.value)) };
+        }
+        const m = Commands.matching(t);
+        if (m.length > 0) {
+            const c = m[0];
+            const weak = !c.words.includes(t.trim().toLowerCase());
+            if (c.arg)
+                return { code: c.code, title: c.label, detail: c.hint, hint: "uses", chip: true, weak: weak, run: () => root.useCommand(c, "") };
+            const p = c.preview("");
+            return { code: c.code, title: p.title, detail: p.detail, hint: c.opens ? "opens" : "runs", weak: weak, key: c.key, run: () => root.runCommand(c, "") };
+        }
+        return null;
+    }
+    property bool answerSelected: true
+    property bool answerPicked: false // came up to it from the apps
+    readonly property bool answerLit: answer !== null && (answer.weak && results.length > 0 ? answerPicked : answerSelected)
+    readonly property bool answerArmed: answer !== null && answer.key !== undefined && armed === answer.key
+    readonly property int answerH: answer ? 56 + 10 : 0
+    property bool copied: false
+    function runAnswer() {
+        if (answer)
+            answer.run();
+    }
+    function copy(text) {
+        Quickshell.execDetached(["wl-copy", "--", text]);
+        copied = true;
+        copiedClose.restart();
+    }
+    // "Copied" for a moment, then the launcher closes
+    Timer {
+        id: copiedClose
+        interval: 550
+        onTriggered: {
+            root.copied = false;
+            ShellState.collapse();
+        }
+    }
+
     // context menu: the app it's for (null = closed; the entry itself, not its row,
     // since renaming can reorder the list) and its mode
     property var menuEntry: null
@@ -34,6 +111,8 @@ Item {
     // fresh every time it opens (with the search `pulsar call launcher <text>` left, if any)
     function reset() {
         closeMenu();
+        cmd = null;
+        armed = "";
         search.text = ShellState.launcherQuery;
         ShellState.launcherQuery = "";
         list.currentIndex = 0;
@@ -127,15 +206,36 @@ Item {
             id: lens
             x: 16
             anchors.verticalCenter: parent.verticalCenter
-            code: 0xF0349 // magnify
+            code: root.cmd ? root.cmd.code : 0xF0349 // the command's, or magnify
             font.pixelSize: 16
             color: Appearance.m3.surfaceVariantFg
         }
+        // the command's chip (after the user's "Google | Search the Web" screenshot)
+        Rectangle {
+            id: chip
+            visible: root.cmd !== null
+            anchors.left: lens.right
+            anchors.leftMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: visible ? chipText.implicitWidth + 20 : 0
+            height: 26
+            radius: height / 2
+            color: Appearance.m3.surfaceContainerHighest
+            border.width: 1
+            border.color: Appearance.color.border
+            StyledText {
+                id: chipText
+                anchors.centerIn: parent
+                text: root.cmd?.label ?? ""
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+        }
         TextInput {
             id: search
-            anchors.left: lens.right
-            anchors.leftMargin: 12
-            anchors.right: count.left
+            anchors.left: chip.visible ? chip.right : lens.right
+            anchors.leftMargin: chip.visible ? 10 : 12
+            anchors.right: count.visible ? count.left : parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             clip: true
@@ -146,6 +246,17 @@ Item {
             selectedTextColor: Appearance.m3.surfaceFg
             onTextChanged: {
                 root.menuEntry = null;
+                root.answerSelected = true;
+                root.answerPicked = false;
+                root.armed = "";
+                root.copied = false;
+                // a command's word and a space: its chip
+                if (!root.cmd) {
+                    const w = text.match(/^(\S+) $/);
+                    const c = w ? Commands.find(w[1]) : null;
+                    if (c && c.arg)
+                        Qt.callLater(() => root.useCommand(c, ""));
+                }
                 list.currentIndex = 0;
                 list.scrollTo(0);
             }
@@ -163,13 +274,28 @@ Item {
                     return;
                 }
                 switch (event.key) {
-                case Qt.Key_Down:
                 case Qt.Key_Tab:
-                    list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1);
+                    if (root.answerLit && root.answer.chip) { // Tab takes the suggested command
+                        root.runAnswer();
+                        break;
+                    }
+                    // fall through: down
+                case Qt.Key_Down:
+                    if (root.answerLit) {
+                        root.answerSelected = false; // down into the apps
+                        root.answerPicked = false;
+                    } else {
+                        list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1);
+                    }
                     break;
                 case Qt.Key_Up:
                 case Qt.Key_Backtab:
-                    list.currentIndex = Math.max(0, list.currentIndex - 1);
+                    if (root.answer && !root.answerLit && list.currentIndex === 0) {
+                        root.answerSelected = true; // back up to the answer
+                        root.answerPicked = true;
+                    } else {
+                        list.currentIndex = Math.max(0, list.currentIndex - 1);
+                    }
                     break;
                 case Qt.Key_PageDown:
                     list.currentIndex = Math.min(list.count - 1, list.currentIndex + root.rows);
@@ -179,10 +305,22 @@ Item {
                     break;
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
-                    root.launch(list.currentIndex);
+                    if (root.answerLit)
+                        root.runAnswer();
+                    else
+                        root.launch(list.currentIndex);
                     break;
                 case Qt.Key_Escape:
-                    ShellState.collapse();
+                    if (root.cmd)
+                        root.dropCommand(); // the chip first
+                    else
+                        ShellState.collapse();
+                    break;
+                case Qt.Key_Backspace:
+                    if (root.cmd && search.text === "" && search.selectedText === "")
+                        root.dropCommand();
+                    else
+                        return;
                     break;
                 default:
                     return;
@@ -193,13 +331,14 @@ Item {
             StyledText {
                 visible: search.text === ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Search apps…"
+                text: root.cmd ? (root.cmd.placeholder ?? "") : "Search apps or type a command…"
                 color: Appearance.m3.outline
                 font.pixelSize: 15
             }
         }
         Caps {
             id: count
+            visible: root.cmd === null
             anchors.right: parent.right
             anchors.rightMargin: 18
             anchors.verticalCenter: parent.verticalCenter
@@ -208,12 +347,141 @@ Item {
         }
     }
 
+    // ---- the answer card (above the apps; they make room for it) ----
+    MouseArea {
+        id: answerCard
+        // lit in the accent; a dangerous command waiting for its second Enter in the error colour
+        readonly property color bg: root.answerArmed ? Appearance.m3.error : Appearance.m3.primary
+        readonly property color fg: root.answerArmed ? Appearance.m3.errorFg : Appearance.m3.primaryFg
+        y: bar.height + 10
+        width: parent.width
+        height: 56
+        visible: root.answer !== null
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.runAnswer()
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: root.answerLit ? answerCard.bg : answerCard.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
+            Behavior on color { ColorAnimation { duration: Motion.fade } }
+        }
+        // the icon in a circle concentric with the card's round end
+        Rectangle {
+            id: answerBadge
+            x: 8
+            anchors.verticalCenter: parent.verticalCenter
+            width: 40
+            height: 40
+            radius: 20
+            color: root.answerLit ? Qt.alpha(answerCard.fg, 0.12) : Appearance.m3.surfaceContainerHighest
+            Icon {
+                anchors.centerIn: parent
+                code: root.copied ? 0xF012C : (root.answer?.code ?? 0) // check once copied
+                font.pixelSize: 18
+                color: root.answerLit ? answerCard.fg : Appearance.m3.surfaceFg
+            }
+        }
+        Column {
+            anchors.left: answerBadge.right
+            anchors.leftMargin: 12
+            anchors.right: answerKey.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 1
+            StyledText {
+                width: parent.width
+                elide: Text.ElideLeft
+                text: root.answer?.detail ?? ""
+                font.family: root.answer?.mono ? Appearance.font.mono : Appearance.font.family
+                font.pixelSize: Appearance.font.small
+                color: root.answerLit ? answerCard.fg : Appearance.m3.outline
+                opacity: root.answerLit ? 0.7 : 1
+            }
+            StyledText {
+                width: parent.width
+                elide: Text.ElideRight
+                text: root.answer?.title ?? ""
+                font.family: root.answer?.mono ? Appearance.font.mono : Appearance.font.family
+                font.pixelSize: 19
+                font.weight: Font.DemiBold
+                color: root.answerLit ? answerCard.fg : Appearance.m3.surfaceFg
+            }
+        }
+        // what Enter does here
+        Row {
+            id: answerKey
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            visible: root.answerLit || root.copied
+            Keycap {
+                visible: !root.copied
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Enter"
+                size: 18
+                inverted: true
+            }
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.copied ? "Copied" : root.answerArmed ? "again to confirm" : (root.answer?.hint ?? "")
+                font.pixelSize: Appearance.font.small
+                color: answerCard.fg
+            }
+        }
+    }
+
+    // ---- a command's examples, where the apps were (a click types one) ----
+    Column {
+        visible: root.cmd !== null
+        x: 6
+        y: bar.height + 10 + root.answerH + 8
+        width: parent.width - 12
+        spacing: 8
+        Caps {
+            visible: (root.cmd?.examples ?? []).length > 0
+            text: "For example"
+            color: Appearance.m3.outline
+        }
+        Repeater {
+            model: root.cmd?.examples ?? []
+            delegate: MouseArea {
+                id: ex
+                required property string modelData
+                width: exText.implicitWidth + 24
+                height: 30
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    search.text = modelData;
+                    search.forceActiveFocus();
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: ex.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
+                }
+                StyledText {
+                    id: exText
+                    anchors.centerIn: parent
+                    text: ex.modelData
+                    font.family: Appearance.font.mono
+                    font.pixelSize: Appearance.font.small
+                    color: Appearance.m3.surfaceVariantFg
+                }
+            }
+        }
+    }
+
     // ---- results ----
     ListView {
         id: list
-        y: bar.height + 10
+        y: bar.height + 10 + root.answerH
+        visible: root.cmd === null // a command's chip shows its examples instead
         width: parent.width
-        height: root.rows * root.rowH
+        height: root.rows * root.rowH - root.answerH
         clip: true
         model: root.results.length
         boundsBehavior: Flickable.StopAtBounds
@@ -317,7 +585,7 @@ Item {
             id: hl
             width: list.width
             height: Math.max(0, (list.currentItem?.height ?? root.rowH) - 4)
-            visible: list.count > 0
+            visible: list.count > 0 && !root.answerLit
             radius: height / 2
             color: Appearance.m3.primary
             // follows its row like the scroll does (see glideRate)
@@ -334,7 +602,7 @@ Item {
             required property int index
             readonly property var entry: root.results[index] ?? null
             readonly property bool folding: root.leaving !== null && entry !== null && entry.id === root.leaving.id
-            readonly property bool current: ListView.isCurrentItem
+            readonly property bool current: ListView.isCurrentItem && !root.answerLit
 
             width: list.width
             height: folding ? 0 : root.rowH
@@ -404,7 +672,7 @@ Item {
 
         StyledText {
             anchors.centerIn: parent
-            visible: list.count === 0
+            visible: list.count === 0 && root.answer === null
             text: "No apps match “" + search.text + "”"
             color: Appearance.m3.outline
         }
@@ -419,8 +687,8 @@ Item {
         spacing: 14
         Hint { caps: ["↑", "↓"]; label: "Move" }
         Hint { caps: ["Tab"]; label: "Next" }
-        Hint { caps: ["Enter"]; label: "Open" }
-        Hint { caps: ["Esc"]; label: "Close" }
+        Hint { caps: ["Enter"]; label: !root.answerLit ? "Open" : ({ copies: "Copy", uses: "Use", opens: "Open" })[root.answer.hint] ?? "Run" }
+        Hint { caps: ["Esc"]; label: root.cmd ? "Back" : "Close" }
         Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6

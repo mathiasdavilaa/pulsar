@@ -25,11 +25,13 @@ Singleton {
     readonly property real progress: duration > 0 ? 1 - remaining / duration : 0
 
     function setMinutes(m) {
+        pomodoro = false;
         running = false;
         duration = m * 60 * 1000;
         left = duration;
     }
     function setMs(ms) {
+        pomodoro = false;
         running = false;
         duration = ms;
         left = ms;
@@ -52,8 +54,55 @@ Singleton {
         }
     }
     function reset() {
+        pomodoro = false;
         running = false;
         left = duration;
+    }
+
+    // ---- pomodoro: a mode of the timer ----
+    // Focus, a short break, focus, … and a long break after every `pomoEvery` focus
+    // sessions (lengths in Settings, minutes). Each phase is an ordinary countdown;
+    // when one ends the next starts on its own, with the timer's chime and a
+    // notification. Setting a plain timer (setMinutes / setMs / reset) ends the mode.
+    property bool pomodoro: false
+    property string phase: "focus"   // "focus" | "short" | "long"
+    property int pomoDone: 0         // focus sessions finished in this run
+    readonly property string phaseLabel: phase === "focus" ? "Focus" : phase === "short" ? "Break" : "Long break"
+    // which focus session of the set this is (or just was, in a break): 1 … pomoEvery
+    readonly property int setPosition: phase === "long" ? Settings.pomoEvery
+        : (pomoDone % Settings.pomoEvery) + (phase === "focus" ? 1 : 0)
+    function phaseMs(p) {
+        return (p === "focus" ? Settings.pomoFocus : p === "short" ? Settings.pomoShort : Settings.pomoLong) * 60000;
+    }
+    function pomodoroStart() {
+        pomoDone = 0;
+        startPhase("focus");
+    }
+    function pomodoroStop() {
+        pomodoro = false;
+        running = false;
+        left = duration;
+    }
+    // on to the next phase now (the session counts only if it was a focus one)
+    function pomodoroSkip() {
+        if (pomodoro)
+            startPhase(nextPhase(true));
+    }
+    function nextPhase(count) {
+        if (phase !== "focus")
+            return "focus";
+        if (count)
+            pomoDone++;
+        return pomoDone > 0 && pomoDone % Settings.pomoEvery === 0 ? "long" : "short";
+    }
+    function startPhase(p) {
+        phase = p;
+        duration = phaseMs(p);
+        left = duration;
+        now = Date.now();
+        endsAt = now + left;
+        running = true;
+        pomodoro = true; // (after the countdown changes, which would end the mode)
     }
 
     // ---- stopwatch ----
@@ -102,18 +151,35 @@ Singleton {
         running: root.running || root.swRunning
         onTriggered: {
             root.now = Date.now();
-            if (root.running && root.endsAt <= root.now) {
-                root.running = false;
-                root.left = root.duration; // back to the time it was set to
-                done.running = true;
-            }
+            if (root.running && root.endsAt <= root.now)
+                root.finished();
         }
+    }
+
+    // the countdown reached zero: a pomodoro phase hands over to the next one (and
+    // says so), a plain timer resets to the time it was set to
+    property string doneTitle: "Time is up"
+    property string doneBody: ""
+    function finished() {
+        if (pomodoro) {
+            const was = phase;
+            const next = nextPhase(true);
+            doneTitle = was === "focus" ? (next === "long" ? "Time for a long break" : "Time for a break") : "Back to focus";
+            doneBody = Math.round(phaseMs(next) / 60000) + " min" + (was === "focus" ? " · " + pomoDone + " focus " + (pomoDone === 1 ? "session" : "sessions") + " done" : "");
+            startPhase(next);
+        } else {
+            running = false;
+            left = duration; // back to the time it was set to
+            doneTitle = "Time is up";
+            doneBody = format(duration, false) + " timer finished";
+        }
+        done.running = true;
     }
 
     // ---- persistence ----
     property bool loaded: false
     // every field worth keeping, as one string: any change rewrites the file
-    readonly property string snapshot: JSON.stringify([duration, endsAt, left, running, swStart, swBank, swRunning, laps])
+    readonly property string snapshot: JSON.stringify([duration, endsAt, left, running, swStart, swBank, swRunning, laps, pomodoro, phase, pomoDone])
     onSnapshotChanged: if (loaded) persist()
     function persist() {
         saved.duration = duration;
@@ -124,6 +190,9 @@ Singleton {
         saved.swBank = swBank;
         saved.swRunning = swRunning;
         saved.laps = laps;
+        saved.pomodoro = pomodoro;
+        saved.phase = phase;
+        saved.pomoDone = pomoDone;
     }
 
     FileView {
@@ -150,12 +219,28 @@ Singleton {
             root.swBank = saved.swBank;
             root.swRunning = saved.swRunning;
             root.laps = saved.laps ?? [];
+            root.pomodoro = saved.pomodoro;
+            root.phase = saved.phase || "focus";
+            root.pomoDone = saved.pomoDone;
             root.now = Date.now();
-            // ran out while the shell was down
+            // ran out while the shell was down: say so if it was within the hour; a
+            // pomodoro waits paused at its next phase (time went by without you)
             if (root.running && root.endsAt <= root.now) {
+                const recent = root.now - root.endsAt < 3600000;
                 root.running = false;
-                root.left = root.duration; // back to the time it was set to
-                if (root.now - root.endsAt < 3600000)
+                if (root.pomodoro) {
+                    // the next phase, set and paused (startPhase would run it)
+                    const was = root.phase;
+                    root.phase = root.nextPhase(true);
+                    root.duration = root.phaseMs(root.phase);
+                    root.doneTitle = was === "focus" ? "Time for a break" : "Back to focus";
+                    root.doneBody = "Paused while Pulsar was off: start it from the clock panel";
+                } else {
+                    root.doneTitle = "Time is up";
+                    root.doneBody = root.format(root.duration, false) + " timer finished";
+                }
+                root.left = root.duration;
+                if (recent)
                     done.running = true;
             }
             root.loaded = true;
@@ -171,6 +256,9 @@ Singleton {
             property real swBank: 0
             property bool swRunning: false
             property var laps: []
+            property bool pomodoro: false
+            property string phase: "focus"
+            property int pomoDone: 0
         }
     }
 
@@ -178,6 +266,6 @@ Singleton {
     // generated by assets/chime.pl: muffled sines at 262/196 Hz, no bright overtones)
     Process {
         id: done
-        command: ["sh", "-c", "notify-send -a Shell -i alarm-clock 'Time is up' \"$1 timer finished\"; [ -n \"$2\" ] && pw-play \"$2\"", "sh", root.format(root.duration, false), Settings.soundTimer ? Quickshell.shellPath("assets/timer-done.wav") : ""]
+        command: ["sh", "-c", "notify-send -a Shell -i alarm-clock \"$1\" \"$2\"; [ -n \"$3\" ] && pw-play \"$3\"", "sh", root.doneTitle, root.doneBody, Settings.soundTimer ? Quickshell.shellPath("assets/timer-done.wav") : ""]
     }
 }

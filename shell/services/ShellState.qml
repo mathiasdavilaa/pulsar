@@ -174,6 +174,7 @@ Singleton {
             play: "the media pill's player: toggle (default) | next | prev | +N | -N (seconds) | player (switch)",
             timer: "countdown: 5m | 90s | 1h | 1:30 (set and start), +N | -N (minutes), toggle | reset; empty: show",
             stopwatch: "stopwatch: toggle (default) | lap | reset | time (show it)",
+            pomodoro: "the pomodoro: start | stop | skip (to the next phase); empty: show",
             remind: "a reminder for today: [HH:mm] <text>",
             "remind-prompt": "open a prompt to write a reminder",
             brightness: "the focused monitor's brightness (DDC/CI): up | down (5 %), +N | -N, 0–100; empty: show",
@@ -196,7 +197,7 @@ Singleton {
             const a = arg.trim();
             if (a === "" || a === "open" || a === "close")
                 return root.toggleView("launcher", a);
-            root.launcherQuery = a; // the launcher takes it as it opens (or now, if open)
+            root.launcherQuery = arg.replace(/^\s+/, ""); // (a trailing space can start a command's chip)
             root.openByCommand(root.focusedOutput(), "launcher");
             return "open";
         }
@@ -339,6 +340,18 @@ Singleton {
                 Timers.toggle();
             }
             return Timers.format(Timers.remaining) + (Timers.running ? " running" : " paused");
+        }
+        function pomodoro(arg: string): string {
+            const a = arg.trim();
+            if (a === "start")
+                Timers.pomodoroStart();
+            else if (a === "stop")
+                Timers.pomodoroStop();
+            else if (a === "skip")
+                Timers.pomodoroSkip();
+            else if (a !== "")
+                return "usage: pomodoro [start | stop | skip]";
+            return Timers.pomodoro ? Timers.phaseLabel + " " + Timers.format(Timers.remaining, false) + (Timers.running ? "" : " paused") + " (" + Timers.setPosition + " of " + Settings.pomoEvery + ")" : "off";
         }
         function stopwatch(arg: string): string {
             const a = arg.trim();

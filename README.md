@@ -96,7 +96,7 @@ spawn-at-startup "/path/to/this/repo/shell/bin/pulsar" "run"
 The notch at the top of the screen has a few stages:
 
 - **At rest** it shows your workspaces (the active one is a cookie) and the time. A small bell appears on the right while notifications wait unseen.
-  The cookie rolls toward the workspace you switch to. Right-click a workspace dot to send that workspace to the next monitor (a trial). Give workspaces names in Settings → Workspaces (each monitor its own, when there are several), and switching to a named one shows its name for a second on a big cookie that rolls in from the side you came from. It can be turned off there.
+  The cookie rolls toward the workspace you switch to. Up to 5 show at once; with more, the row slides along as you move, and a smaller dot at an edge means there are more that way. Right-click a workspace dot to send that workspace to the next monitor (a trial). Give workspaces names in Settings → Workspaces (each monitor its own, when there are several), and switching to a named one shows its name for a second on a big cookie that rolls in from the side you came from. It can be turned off there.
 - **Hover** it to peek: workspaces and the focused app, the agents button, the date and time, the song playing, the notifications bell, network, Bluetooth and batteries.
 - **Click** it to open the control center.
 
@@ -130,6 +130,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 A few details:
 
 - **Timer**: double-click the time to type a new one. Digits enter from the right, like a microwave: `201` becomes `2:01`. It keeps running if the shell restarts, and when it ends it rings and resets to the time you set.
+- **Pomodoro**: the Pomodoro pill on the timer card starts one: 25 min of focus, a 5 min break, and a 15 min long break after every 4 focus sessions (all adjustable in Settings → General). Each phase starts by itself when the last ends, with the timer's chime and a notification; the card shows the phase and where you are in the set, ⏭ skips to the next phase and ■ stops.
 - **Reminders**: the time field formats itself as you type (`930` becomes `09:30`).
 
 ### The launcher
@@ -137,6 +138,22 @@ A few details:
 `pulsar call launcher` turns the notch into a search box over your apps. Type to filter, use ↑/↓ or Tab to move, press Enter to launch, and Esc to close (the launcher shows these at the bottom, as keycaps). The mouse only clicks: hovering doesn't move the selection. The apps you use most come first.
 
 Right-click an app to **rename** it (the new name is an alias that only exists in the launcher) or to **hide** it. Hidden apps are listed in Settings → Launcher, where **Show** brings them back. A small logo on each app tells where it comes from: Flatpak, Steam, AppImage, Snap… Apps from your system's own package manager (Nix on NixOS, pacman on Arch…) get one too if you turn on "Also for … apps" in Settings → Launcher.
+
+It is also a **calculator**: type a sum (`12*(3+4)`, `200*15%`, `2^10`, `sqrt(2)`, `5!`, `2pi`…) and its answer shows above the apps, selected; Enter copies it and closes the launcher, ↓ goes down to the apps. It knows + − × ÷ ^ %, parentheses, `pi`, `e`, factorials and the usual functions (`sqrt`, `sin`, `cos`, `tan`, `ln`, `log`, `abs`, `round`…). App names never turn into answers. It can be turned off in Settings → Launcher.
+
+And it runs **commands**. Type a command's word and a space and it becomes a chip in the search bar; what you type next is its argument, the card above shows what Enter will do, and Backspace on an empty field (or Esc) takes the chip away. Commands without an argument run from their card.
+
+| Type | Does |
+|---|---|
+| `event` (`remind`) | a reminder: `Call mom 18:30`, `tomorrow 9am Dentist` (a time makes it notify) |
+| `timer` | a countdown: `5m`, `90s`, `1:30`, `1h` |
+| `pomodoro` | start (or stop) a pomodoro |
+| `web`, `google`, `g` | search Google in your browser |
+| `volume`, `brightness` | `40`, `up`, `-10`, `mute` |
+| `wallpaper` | `next`, `prev`, `random`, or part of a picture's name |
+| `lock`, `screensaver`, `suspend` | right away |
+| `logout`, `reboot`, `shutdown` | after a second Enter |
+| `focus`, `theme`, `settings` | toggle focus mode, switch the colors, open the settings |
 
 ### Pills
 
@@ -191,13 +208,13 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 
 | Page | What you can change |
 |---|---|
-| General | the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps |
+| General | the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
 | Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
 | Notifications | how long a pop-up shows, how long they're kept, clear all, each sound on or off, focus mode and what it does (tuck the pills, hold notifications, let critical ones through) |
 | Media | whether the media pill stays while paused |
-| Launcher | whether the apps you use most come first, the source logos, the hidden apps (to bring back) |
+| Launcher | whether the apps you use most come first, the source logos, the calculator, the hidden apps (to bring back) |
 | Wallpaper | the current one, the pictures folder, the crossfade, the picker |
 | Agents | connect or disconnect Claude Code, answer permission requests in the notch or in the terminal, plan usage from your login, how long the finished message shows |
 | About | the version number, where Pulsar and its saved state live; reset every setting to its default |
@@ -230,6 +247,7 @@ pulsar start | restart | stop | run # start, restart or stop it (run: in the for
 | `play [toggle\|next\|prev\|+N\|-N\|player]` | the media pill's player: play/pause (default), next, previous, seek N seconds, or switch player |
 | `timer [5m\|90s\|1h\|1:30\|+N\|-N\|toggle\|reset]` | the countdown: a duration sets it and starts it; +N / -N minutes; empty prints it |
 | `stopwatch [toggle\|lap\|reset\|time]` | the stopwatch (toggles by default; `time` prints it) |
+| `pomodoro [start\|stop\|skip]` | the pomodoro; empty prints where it is |
 | `remind [HH:mm] <text>` | a reminder for today (a time makes it notify) |
 | `remind-prompt` | open a prompt in the notch to write a reminder (today or tomorrow, optional time) |
 | `launcher <text>` | open the launcher already searching for the text |

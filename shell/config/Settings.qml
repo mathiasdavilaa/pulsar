@@ -59,6 +59,12 @@ Singleton {
     property alias launcherLearns: s.launcherLearns // apps you use most come first
     property alias launcherSources: s.launcherSources // a badge for where each app comes from
     property alias launcherSourcesDefault: s.launcherSourcesDefault // … also for the system's own packages
+    property alias launcherCalculator: s.launcherCalculator // a sum typed in the launcher gets its answer
+    // the pomodoro (Timers), in minutes; a long break after every `pomoEvery` focus sessions
+    property alias pomoFocus: s.pomoFocus
+    property alias pomoShort: s.pomoShort
+    property alias pomoLong: s.pomoLong
+    property alias pomoEvery: s.pomoEvery
     // names for workspaces by position (1, 2, 3…), per monitor: { "DP-3": ["Web", …] }.
     // `workspaceNames` is the shared list from before names were per monitor: a monitor
     // with no list of its own still uses it. Shown when you switch to one. Your data,
@@ -133,6 +139,11 @@ Singleton {
         launcherLearns = true;
         launcherSources = true;
         launcherSourcesDefault = false;
+        launcherCalculator = true;
+        pomoFocus = 25;
+        pomoShort = 5;
+        pomoLong = 15;
+        pomoEvery = 4;
         workspaceSwitchCookie = true;
     }
 
@@ -189,6 +200,11 @@ Singleton {
             property bool launcherLearns: true
             property bool launcherSources: true
             property bool launcherSourcesDefault: false
+            property bool launcherCalculator: true
+            property int pomoFocus: 25
+            property int pomoShort: 5
+            property int pomoLong: 15
+            property int pomoEvery: 4
             property var workspaceNames: []
             property var workspaceNamesByOutput: ({})
             property bool workspaceSwitchCookie: true

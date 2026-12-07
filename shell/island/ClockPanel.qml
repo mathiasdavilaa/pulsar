@@ -34,7 +34,7 @@ Item {
             output: root.output
             code: 0xF0150 // clock-outline
             title: "Clock"
-            subtitle: Timers.running ? "Counting down" : Timers.swRunning ? "On the clock" : "Keeping time"
+            subtitle: Timers.pomodoro && Timers.running ? (Timers.phase === "focus" ? "Focusing" : "On a break") : Timers.running ? "Counting down" : Timers.swRunning ? "On the clock" : "Keeping time"
 
             StyledText {
                 text: Appearance.locale.toString(clock.date, Settings.timeFormatSeconds)
@@ -56,7 +56,43 @@ Item {
                     width: parent.width
                     spacing: 10
 
-                    Caps { text: "Timer" }
+                    // "Timer", or the pomodoro's phase and where it is in the set; the pill
+                    // beside it turns the pomodoro on and off
+                    Item {
+                        width: parent.width
+                        height: pomoPill.height
+                        Caps {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, parent.width - pomoPill.width - 8)
+                            elide: Text.ElideRight
+                            text: Timers.pomodoro ? Timers.phaseLabel + " · " + Timers.setPosition + "/" + Settings.pomoEvery : "Timer"
+                            color: Timers.pomodoro ? Appearance.m3.surfaceFg : Appearance.m3.surfaceVariantFg
+                        }
+                        MouseArea {
+                            id: pomoPill
+                            anchors.right: parent.right
+                            width: pomoText.implicitWidth + 16
+                            height: 20
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Timers.pomodoro ? Timers.pomodoroStop() : Timers.pomodoroStart()
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: height / 2
+                                color: Timers.pomodoro ? Appearance.m3.primary : pomoPill.containsMouse ? Appearance.m3.surfaceContainerHighest : "transparent"
+                                border.width: Timers.pomodoro ? 0 : 1
+                                border.color: Appearance.color.border
+                                Behavior on color { ColorAnimation { duration: Motion.fade } }
+                            }
+                            Caps {
+                                id: pomoText
+                                anchors.centerIn: parent
+                                text: "Pomodoro"
+                                font.pixelSize: 9
+                                color: Timers.pomodoro ? Appearance.m3.primaryFg : Appearance.m3.surfaceVariantFg
+                            }
+                        }
+                    }
                     // the time; double-click to type a new one. Digits enter from the
                     // right like a microwave and the colons place themselves as you type:
                     // 2 → 0:02, 201 → 2:01, 12500 → 1:25:00. Backspace drops the last digit.
@@ -207,7 +243,9 @@ Item {
                             StyledText { anchors.verticalCenter: parent.verticalCenter; text: "cancel"; font.pixelSize: 10; color: Appearance.m3.outline }
                         }
                     }
+                    // presets; in a pomodoro, its phases (picking one jumps to it)
                     Segmented {
+                        visible: !Timers.pomodoro
                         segmentWidth: (parent.width - 18) / 4
                         model: [
                             { key: "1", label: "1m" },
@@ -218,6 +256,17 @@ Item {
                         current: Timers.running ? "" : String(Timers.duration / 60000)
                         onPicked: key => Timers.setMinutes(Number(key))
                     }
+                    Segmented {
+                        visible: Timers.pomodoro
+                        segmentWidth: (parent.width - 12) / 3
+                        model: [
+                            { key: "focus", label: "Focus" },
+                            { key: "short", label: "Break" },
+                            { key: "long", label: "Long" }
+                        ]
+                        current: Timers.phase
+                        onPicked: key => Timers.startPhase(key)
+                    }
                     Row {
                         spacing: 8
                         Btn {
@@ -225,13 +274,15 @@ Item {
                             code: Timers.running ? 0xF03E4 : 0xF040A // pause / play
                             onClicked: Timers.toggle()
                         }
+                        // in a pomodoro: on to the next phase, and stop
                         Btn {
-                            label: "+1m"
-                            onClicked: Timers.addMinutes(1)
+                            label: Timers.pomodoro ? "" : "+1m"
+                            code: 0xF04AD // skip-next
+                            onClicked: Timers.pomodoro ? Timers.pomodoroSkip() : Timers.addMinutes(1)
                         }
                         Btn {
-                            code: 0xF0450 // restart
-                            onClicked: Timers.reset()
+                            code: Timers.pomodoro ? 0xF04DB : 0xF0450 // stop / restart
+                            onClicked: Timers.pomodoro ? Timers.pomodoroStop() : Timers.reset()
                         }
                     }
                 }

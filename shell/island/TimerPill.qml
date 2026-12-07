@@ -11,7 +11,8 @@ SatellitePill {
 
     // the timer wins when both are going
     readonly property bool showsTimer: Timers.running || (Timers.left > 0 && Timers.left < Timers.duration)
-    readonly property string label: showsTimer ? Timers.format(Timers.remaining, false) : Timers.format(Timers.elapsed, false)
+    // a pomodoro break says so before its time
+    readonly property string label: showsTimer ? (Timers.pomodoro && Timers.phase !== "focus" ? "Break " : "") + Timers.format(Timers.remaining, false) : Timers.format(Timers.elapsed, false)
     readonly property real progress: showsTimer ? Timers.progress : (Timers.elapsed % 60000) / 60000
     readonly property bool paused: showsTimer ? !Timers.running : !Timers.swRunning
     readonly property bool hovered: containsMouse

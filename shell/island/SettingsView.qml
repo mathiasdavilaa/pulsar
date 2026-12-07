@@ -217,6 +217,45 @@ Item {
                     SRow { soon: true; title: "Weather"; hint: "Your city and units, for the clock and the peek" }
                 }
                 Group {
+                    title: "Pomodoro"
+                    SRow {
+                        title: "Focus"
+                        hint: "Each focus session"
+                        Segmented {
+                            current: String(Settings.pomoFocus)
+                            model: [15, 25, 30, 45, 50].map(m => ({ key: String(m), label: m + "m" }))
+                            onPicked: k => Settings.pomoFocus = Number(k)
+                        }
+                    }
+                    SRow {
+                        title: "Short break"
+                        hint: "Between focus sessions"
+                        Segmented {
+                            current: String(Settings.pomoShort)
+                            model: [3, 5, 10].map(m => ({ key: String(m), label: m + "m" }))
+                            onPicked: k => Settings.pomoShort = Number(k)
+                        }
+                    }
+                    SRow {
+                        title: "Long break"
+                        hint: "After every few focus sessions"
+                        Segmented {
+                            current: String(Settings.pomoLong)
+                            model: [10, 15, 20, 30].map(m => ({ key: String(m), label: m + "m" }))
+                            onPicked: k => Settings.pomoLong = Number(k)
+                        }
+                    }
+                    SRow {
+                        title: "Long break every"
+                        hint: "Focus sessions before a long break"
+                        Segmented {
+                            current: String(Settings.pomoEvery)
+                            model: [2, 3, 4, 5, 6].map(m => ({ key: String(m), label: String(m) }))
+                            onPicked: k => Settings.pomoEvery = Number(k)
+                        }
+                    }
+                }
+                Group {
                     title: "Apps"
                     SRow {
                         title: "Terminal"
@@ -600,7 +639,14 @@ Item {
                 }
                 Group {
                     title: "More than apps"
-                    SRow { soon: true; title: "Calculator"; hint: "Type a sum, get the answer" }
+                    SRow {
+                        title: "Calculator"
+                        hint: "Type a sum, get the answer; Enter copies it"
+                        Toggle {
+                            checked: Settings.launcherCalculator
+                            onToggled: Settings.launcherCalculator = !Settings.launcherCalculator
+                        }
+                    }
                     SRow { soon: true; title: "Web search"; hint: "Search the web when no app matches" }
                     SRow { soon: true; title: "Clipboard history"; hint: "What you copied, to paste again" }
                     SRow { soon: true; title: "Emoji"; hint: "Pick one by name" }
