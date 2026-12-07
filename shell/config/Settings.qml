@@ -64,7 +64,7 @@ Singleton {
     // to one. Your data, not a preference: resetAll() leaves them.
     property alias workspaceNames: s.workspaceNames
     property alias workspaceSwitchCookie: s.workspaceSwitchCookie // the name rolls by on a cookie when you switch
-    property alias workspaceOverviewTabs: s.workspaceOverviewTabs // niri's overview: named workspaces get a frame and a tab
+    property alias workspaceOverviewTabs: s.workspaceOverviewTabs // niri's overview: every workspace gets a frame with a folder tab
 
     // the name of a niri workspace: ours for its position, else the one niri's config gives it
     function workspaceName(ws) {

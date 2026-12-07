@@ -320,7 +320,7 @@ Item {
                 title: "Workspaces"
                 subtitle: "Names that show where you are"
                 Group {
-                    title: "Where names show"
+                    title: "On screen"
                     SRow {
                         title: "Name on switch"
                         hint: "A cookie with the name rolls by when you switch to a named one"
@@ -330,8 +330,8 @@ Item {
                         }
                     }
                     SRow {
-                        title: "Tabs in the overview"
-                        hint: "In niri's overview, named ones get a frame and a tab with the name"
+                        title: "Frames in the overview"
+                        hint: "In niri's overview, every workspace wears a thin frame with a folder tab"
                         Toggle {
                             checked: Settings.workspaceOverviewTabs
                             onToggled: Settings.workspaceOverviewTabs = !Settings.workspaceOverviewTabs

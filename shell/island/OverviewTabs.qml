@@ -3,38 +3,31 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.config
-import qs.components
 import qs.services
 
-// In niri's overview, each named workspace (Settings → Workspaces) gets a 2 px frame
-// and a folder tab on its top-left corner with the name (the tab rises from the
-// frame and melts into its top edge with a concave curve).
+// In niri's overview every workspace wears a 2 px frame with a folder tab on its
+// top-left corner (the tab rises from the frame and melts into its top edge with a
+// concave curve; after references/folder-like.jpg).
 //
-// niri doesn't say over IPC where workspaces sit in the overview, so this redoes
-// its layout (niri 26.04, src/layout/monitor.rs workspaces_render_geo): each is the
-// screen scaled by the zoom, centred horizontally, stacked with a gap of a tenth of
-// its height, the active one centred; opening, closing and switching follow niri's
-// own springs from its config (Niri.overviewLook). A touchpad gesture that drags
-// the overview isn't seen: the frames catch up when it settles.
-// Top layer (it stays above the overview), no space reserved, no input.
+// It is part of the workspaces, not drawn over them: a Bottom-layer surface the size
+// of the screen, which niri scales and moves together with each workspace, so it
+// follows the overview exactly (gestures too). niri draws that one surface under
+// every workspace of the monitor, identical, which is why the tab carries no name:
+// it would show the same one on all. Being under the windows, it keeps to the
+// space they leave: the tab in the strip the island reserves at the top, the frame
+// in the gap niri keeps at the edges.
+// Mapped only around the overview: it fades in as niri zooms out and out as it
+// zooms back, on niri's own open/close spring (Niri.overviewLook).
 PanelWindow {
     id: root
 
     required property var modelData
     screen: modelData
 
-    readonly property var list: Niri.workspacesOn(modelData.name)
-    readonly property int activeIndex: Math.max(0, list.findIndex(w => w.is_active))
     readonly property var look: Niri.overviewLook
-
-    // overview progress (0 closed … 1 open) and the workspace in the middle
-    property real progress: 0
-    property real renderIdx: activeIndex
-    readonly property real zoom: 1 - progress * (1 - look.zoom)
-
-    // springs: from `from` toward `to`, started at `t0` (ms); each runs from rest
-    property var openAnim: null
-    property var switchAnim: null
+    readonly property real zoom: look.zoom
+    property real progress: 0 // 0 closed … 1 open
+    property var anim: null
 
     anchors {
         top: true
@@ -44,12 +37,11 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: "shell-overview-tabs"
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "shell-overview-frame"
+    WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
     visible: Settings.workspaceOverviewTabs && progress > 0.001
-        && list.some(w => Settings.workspaceName(w) !== "")
 
     // a spring's position going 0 → 1 from rest after t seconds (unit mass)
     function springStep(t, s) {
@@ -67,181 +59,107 @@ PanelWindow {
         return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + z * w0 / wd * Math.sin(wd * t));
     }
 
-    function start(from, to, spring) {
-        if (!look.animate)
-            return null;
-        return { from: from, to: to, t0: Date.now(), spring: spring };
-    }
-
-    function valueOf(a) {
-        const t = (Date.now() - a.t0) / 1000 / look.slowdown;
-        const k = springStep(t, a.spring);
-        return { v: a.from + (a.to - a.from) * k, done: t > 0.05 && Math.abs(1 - k) < 0.0005 };
-    }
-
     Connections {
         target: Niri
         function onOverviewOpenChanged() {
             const to = Niri.overviewOpen ? 1 : 0;
-            if (root.progress === 0)
-                root.renderIdx = root.activeIndex; // closed: just be where niri is
-            root.openAnim = root.start(root.progress, to, root.look.open);
-            if (!root.openAnim)
+            if (root.look.animate)
+                root.anim = { from: root.progress, to: to, t0: Date.now() };
+            else
                 root.progress = to;
         }
     }
 
-    onActiveIndexChanged: {
-        if (progress === 0) {
-            renderIdx = activeIndex;
-            return;
-        }
-        switchAnim = start(renderIdx, activeIndex, look.switch);
-        if (!switchAnim)
-            renderIdx = activeIndex;
-    }
-
     FrameAnimation {
-        running: root.openAnim !== null || root.switchAnim !== null
+        running: root.anim !== null
         onTriggered: {
-            if (root.openAnim) {
-                const a = root.valueOf(root.openAnim);
-                root.progress = a.done ? root.openAnim.to : a.v;
-                if (a.done)
-                    root.openAnim = null;
-            }
-            if (root.switchAnim) {
-                const a = root.valueOf(root.switchAnim);
-                root.renderIdx = a.done ? root.switchAnim.to : a.v;
-                if (a.done)
-                    root.switchAnim = null;
-            }
+            const a = root.anim;
+            const t = (Date.now() - a.t0) / 1000 / root.look.slowdown;
+            const k = root.springStep(t, root.look.open);
+            const done = t > 0.05 && Math.abs(1 - k) < 0.0005;
+            root.progress = done ? a.to : a.from + (a.to - a.from) * k;
+            if (done)
+                root.anim = null;
         }
     }
 
-    Item {
+    // sizes as they look in the overview; the surface is drawn 1 / zoom bigger
+    // because niri scales it down with the workspace
+    readonly property real u: 1 / zoom
+    readonly property real stroke: 2 * u
+    readonly property real inset: stroke / 2                    // the line's centre
+    readonly property real th: Appearance.island.compactH - 1   // tab height: the reserved strip
+    readonly property real tw: 96 * u                           // tab width
+    readonly property real tr: Math.min(8 * u, th / 2)          // tab corners
+    readonly property real f: Math.min(6 * u, th / 2)           // the concave curve into the top edge
+    readonly property real k: 0.5523                            // cubic approximation of a circular arc
+
+    readonly property real fL: inset
+    readonly property real fT: th                               // the frame's top edge, under the tab
+    readonly property real fR: width - inset
+    readonly property real fB: height - inset
+    readonly property real tT: inset                            // the tab's top
+
+    Shape {
         anchors.fill: parent
-        opacity: Math.pow(root.progress, 3) // in as it zooms out, gone before it's full screen
+        preferredRendererType: Shape.CurveRenderer
+        opacity: root.progress
 
-        Repeater {
-            model: root.list.length
-
-            delegate: Item {
-                id: tab
-                required property int index
-                readonly property var ws: root.list[index] ?? null
-                readonly property string name: Settings.workspaceName(ws)
-                readonly property bool current: index === root.activeIndex
-
-                // the workspace as niri draws it, then the frame a little outside it
-                readonly property real wsW: root.width * root.zoom
-                readonly property real wsH: root.height * root.zoom
-                readonly property real wsX: (root.width - wsW) / 2
-                readonly property real wsY: (root.height - wsH) / 2 + (index - root.renderIdx) * (wsH * 1.1)
-
-                readonly property real d: 6       // frame outside the workspace
-                readonly property real r: 12      // frame corners
-                readonly property real tr: 10     // tab corners
-                readonly property real th: 26     // tab height
-                readonly property real f: 10      // the concave curve into the top edge
-                readonly property real k: 0.5523  // cubic approximation of a circular arc
-                readonly property real fL: wsX - d
-                readonly property real fT: wsY - d
-                readonly property real fR: wsX + wsW + d
-                readonly property real fB: wsY + wsH + d
-                readonly property real tw: Math.max(label.implicitWidth + 28, 2 * tr + 8)
-                readonly property color line: current ? Appearance.m3.primary : Appearance.m3.outline
-
-                anchors.fill: parent
-                visible: name !== "" && fB > 0 && fT - th < root.height
-
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-
-                    // the tab's face
-                    ShapePath {
-                        fillColor: Appearance.m3.surfaceContainerLowest
-                        strokeWidth: -1
-                        startX: tab.fL; startY: tab.fT
-                        PathLine { x: tab.fL; y: tab.fT - tab.th + tab.tr }
-                        PathCubic {
-                            x: tab.fL + tab.tr; y: tab.fT - tab.th
-                            control1X: tab.fL; control1Y: tab.fT - tab.th + tab.tr - tab.tr * tab.k
-                            control2X: tab.fL + tab.tr - tab.tr * tab.k; control2Y: tab.fT - tab.th
-                        }
-                        PathLine { x: tab.fL + tab.tw - tab.tr; y: tab.fT - tab.th }
-                        PathCubic {
-                            x: tab.fL + tab.tw; y: tab.fT - tab.th + tab.tr
-                            control1X: tab.fL + tab.tw - tab.tr + tab.tr * tab.k; control1Y: tab.fT - tab.th
-                            control2X: tab.fL + tab.tw; control2Y: tab.fT - tab.th + tab.tr - tab.tr * tab.k
-                        }
-                        PathLine { x: tab.fL + tab.tw; y: tab.fT - tab.f }
-                        PathCubic {
-                            x: tab.fL + tab.tw + tab.f; y: tab.fT
-                            control1X: tab.fL + tab.tw; control1Y: tab.fT - tab.f + tab.f * tab.k
-                            control2X: tab.fL + tab.tw + tab.f - tab.f * tab.k; control2Y: tab.fT
-                        }
-                        PathLine { x: tab.fL; y: tab.fT }
-                    }
-
-                    // the outline: up the left side into the tab, over it, down the
-                    // curve, along the top, around
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: tab.line
-                        strokeWidth: 2
-                        joinStyle: ShapePath.RoundJoin
-                        startX: tab.fL; startY: tab.fB - tab.r
-                        PathLine { x: tab.fL; y: tab.fT - tab.th + tab.tr }
-                        PathCubic {
-                            x: tab.fL + tab.tr; y: tab.fT - tab.th
-                            control1X: tab.fL; control1Y: tab.fT - tab.th + tab.tr - tab.tr * tab.k
-                            control2X: tab.fL + tab.tr - tab.tr * tab.k; control2Y: tab.fT - tab.th
-                        }
-                        PathLine { x: tab.fL + tab.tw - tab.tr; y: tab.fT - tab.th }
-                        PathCubic {
-                            x: tab.fL + tab.tw; y: tab.fT - tab.th + tab.tr
-                            control1X: tab.fL + tab.tw - tab.tr + tab.tr * tab.k; control1Y: tab.fT - tab.th
-                            control2X: tab.fL + tab.tw; control2Y: tab.fT - tab.th + tab.tr - tab.tr * tab.k
-                        }
-                        PathLine { x: tab.fL + tab.tw; y: tab.fT - tab.f }
-                        PathCubic {
-                            x: tab.fL + tab.tw + tab.f; y: tab.fT
-                            control1X: tab.fL + tab.tw; control1Y: tab.fT - tab.f + tab.f * tab.k
-                            control2X: tab.fL + tab.tw + tab.f - tab.f * tab.k; control2Y: tab.fT
-                        }
-                        PathLine { x: tab.fR - tab.r; y: tab.fT }
-                        PathCubic {
-                            x: tab.fR; y: tab.fT + tab.r
-                            control1X: tab.fR - tab.r + tab.r * tab.k; control1Y: tab.fT
-                            control2X: tab.fR; control2Y: tab.fT + tab.r - tab.r * tab.k
-                        }
-                        PathLine { x: tab.fR; y: tab.fB - tab.r }
-                        PathCubic {
-                            x: tab.fR - tab.r; y: tab.fB
-                            control1X: tab.fR; control1Y: tab.fB - tab.r + tab.r * tab.k
-                            control2X: tab.fR - tab.r + tab.r * tab.k; control2Y: tab.fB
-                        }
-                        PathLine { x: tab.fL + tab.r; y: tab.fB }
-                        PathCubic {
-                            x: tab.fL; y: tab.fB - tab.r
-                            control1X: tab.fL + tab.r - tab.r * tab.k; control1Y: tab.fB
-                            control2X: tab.fL; control2Y: tab.fB - tab.r + tab.r * tab.k
-                        }
-                    }
-                }
-
-                StyledText {
-                    id: label
-                    x: tab.fL + 14
-                    y: tab.fT - tab.th + (tab.th - height) / 2
-                    text: tab.name
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    color: tab.current ? Appearance.m3.surfaceFg : Appearance.m3.surfaceVariantFg
-                }
+        // the tab's face
+        ShapePath {
+            fillColor: Appearance.m3.surfaceContainerLowest
+            strokeWidth: -1
+            startX: root.fL; startY: root.fT
+            PathLine { x: root.fL; y: root.tT + root.tr }
+            PathCubic {
+                x: root.fL + root.tr; y: root.tT
+                control1X: root.fL; control1Y: root.tT + root.tr - root.tr * root.k
+                control2X: root.fL + root.tr - root.tr * root.k; control2Y: root.tT
             }
+            PathLine { x: root.fL + root.tw - root.tr; y: root.tT }
+            PathCubic {
+                x: root.fL + root.tw; y: root.tT + root.tr
+                control1X: root.fL + root.tw - root.tr + root.tr * root.k; control1Y: root.tT
+                control2X: root.fL + root.tw; control2Y: root.tT + root.tr - root.tr * root.k
+            }
+            PathLine { x: root.fL + root.tw; y: root.fT - root.f }
+            PathCubic {
+                x: root.fL + root.tw + root.f; y: root.fT
+                control1X: root.fL + root.tw; control1Y: root.fT - root.f + root.f * root.k
+                control2X: root.fL + root.tw + root.f - root.f * root.k; control2Y: root.fT
+            }
+            PathLine { x: root.fL; y: root.fT }
+        }
+
+        // the outline: up the left side into the tab, over it, down the curve,
+        // along the top, around (square corners, like the workspace's)
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Appearance.m3.outline
+            strokeWidth: root.stroke
+            joinStyle: ShapePath.MiterJoin
+            startX: root.fL; startY: root.fB
+            PathLine { x: root.fL; y: root.tT + root.tr }
+            PathCubic {
+                x: root.fL + root.tr; y: root.tT
+                control1X: root.fL; control1Y: root.tT + root.tr - root.tr * root.k
+                control2X: root.fL + root.tr - root.tr * root.k; control2Y: root.tT
+            }
+            PathLine { x: root.fL + root.tw - root.tr; y: root.tT }
+            PathCubic {
+                x: root.fL + root.tw; y: root.tT + root.tr
+                control1X: root.fL + root.tw - root.tr + root.tr * root.k; control1Y: root.tT
+                control2X: root.fL + root.tw; control2Y: root.tT + root.tr - root.tr * root.k
+            }
+            PathLine { x: root.fL + root.tw; y: root.fT - root.f }
+            PathCubic {
+                x: root.fL + root.tw + root.f; y: root.fT
+                control1X: root.fL + root.tw; control1Y: root.fT - root.f + root.f * root.k
+                control2X: root.fL + root.tw + root.f - root.f * root.k; control2Y: root.fT
+            }
+            PathLine { x: root.fR; y: root.fT }
+            PathLine { x: root.fR; y: root.fB }
+            PathLine { x: root.fL; y: root.fB }
         }
     }
 }
