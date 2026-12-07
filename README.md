@@ -174,7 +174,7 @@ Pulsar is the polkit agent. When something asks for your password (`pkexec`, a s
 
 ## Your apps follow the colors
 
-Pulsar can color the rest of your desktop along with itself, through [matugen](https://github.com/InioX/matugen) and the templates in `shell/matugen/`: kitty, niri's focus ring and borders, GTK 3/4 apps, Zed, Vesktop and fish. With the **Tracing** theme they get the fixed Tracing palette; with **Wallpaper**, a Material You palette from your wallpaper, again every time it changes. Each template writes a colors file next to the app's config (see `shell/matugen/config.toml`); the app's own config has to include it (e.g. `include colors.conf` in kitty, `include optional=true "colors.kdl"` in niri). Turn it off in Settings → General → "Color the desktop too".
+Pulsar can color the rest of your desktop along with itself, through [matugen](https://github.com/InioX/matugen) and the templates in `shell/matugen/`: kitty, niri's focus ring and borders, GTK 3/4 apps, Zed, Vesktop and fish. With the **Tracing** theme they get the fixed Tracing palette; with **Wallpaper**, a palette from your wallpaper (the same one the shell uses), again every time it changes. In Settings → General, **Intensity** sets how strongly it takes the wallpaper's colors (Soft, Vivid, Playful) and **Accent** whether highlights use the wallpaper's own color or a softer pastel. Each template writes a colors file next to the app's config (see `shell/matugen/config.toml`); the app's own config has to include it (e.g. `include colors.conf` in kitty, `include optional=true "colors.kdl"` in niri). Turn it off in Settings → General → "Color the desktop too".
 
 ## Settings
 

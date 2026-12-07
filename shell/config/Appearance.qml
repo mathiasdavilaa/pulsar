@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "color.js" as Color
 
 // Visual tokens. The UI is written against Material 3 roles (`m3.*`), and the
@@ -26,7 +27,28 @@ Singleton {
 
     // ---- wallpaper -> seed -> scheme (only analyzed in "wallpaper" theme) ----
     property var seed: [55, 36, 250] // L, C, h fallback until the wallpaper is analyzed
-    readonly property var scheme: theme === "tracing" ? tracingScheme : Color.darkScheme(seed)
+    readonly property var scheme: theme === "tracing" ? tracingScheme : (wallpaperPalette ?? Color.darkScheme(seed))
+
+    // The wallpaper's palette as matugen made it for the desktop's apps too
+    // (services/SystemColors.qml writes it; same roles, snake_case → camelCase), so the
+    // shell and the apps share one palette. Until it exists, or without matugen, the
+    // built-in generator above (color.js) stands in.
+    property var wallpaperPalette: null
+    FileView {
+        path: Quickshell.statePath("colors.json")
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const c = JSON.parse(text()).colors;
+                const s = {};
+                for (const k of Object.keys(c))
+                    s[k.replace(/_([a-z])/g, (m, x) => x.toUpperCase())] = c[k].default.color;
+                root.wallpaperPalette = s;
+            } catch (e) {}
+        }
+    }
 
     // Tracing on M3 roles, per its style guide: base ground, elevation goes up in
     // lightness, accent = text, selection = surface2, red only for errors.
@@ -48,7 +70,8 @@ Singleton {
 
     ColorQuantizer {
         id: quantizer
-        source: root.theme === "wallpaper" && root.wallpaper ? "file://" + root.wallpaper.split("/").map(encodeURIComponent).join("/") : ""
+        // only for the fallback: with matugen's palette there is nothing to analyze
+        source: root.theme === "wallpaper" && !root.wallpaperPalette && root.wallpaper ? "file://" + root.wallpaper.split("/").map(encodeURIComponent).join("/") : ""
         depth: 4          // 16 buckets
         rescaleSize: 96   // analyze a small copy: fast and cheap
         onColorsChanged: if (colors.length > 0) root.seed = Color.pickSeed(colors)

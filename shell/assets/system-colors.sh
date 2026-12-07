@@ -1,23 +1,66 @@
 #!/bin/sh
-# Colors the desktop's apps along with Pulsar's theme, through matugen and the
-# templates in ../matugen (kitty, niri, GTK, Zed, Vesktop, fish; config.toml says
-# where each file goes and how the app reloads).
-#   system-colors.sh wallpaper <image>   Material You from the wallpaper
-#   system-colors.sh tracing             the fixed Tracing palette (matugen/tracing.json)
+# Pulsar's colors, from one palette for the shell and the desktop's apps, through
+# matugen and the templates in ../matugen (kitty, niri, GTK, Zed, Vesktop, fish;
+# config.toml says where each file goes and how the app reloads).
+#
+#   system-colors.sh wallpaper <image> <scheme> <accent> <palette.json> <apps>
+#       Material You from the wallpaper. scheme: a matugen scheme type without its
+#       "scheme-" prefix (tonal-spot, vibrant, expressive). accent: "wallpaper"
+#       puts the color taken from the image itself in the primary role (dark
+#       mode keeps primary at a light pastel tone, which can look nothing like
+#       the image), with text that contrasts; "material" keeps the pastel.
+#       The palette is written to <palette.json> (the shell reads it, so shell and
+#       apps match); <apps> = 1 also renders the templates.
+#   system-colors.sh tracing
+#       The fixed Tracing palette (matugen/tracing.json) into the templates.
+#
 # Nothing happens without matugen on PATH (the Nix package brings it).
 shell="$(cd "$(dirname "$0")/.." && pwd)"
 cfg="$shell/matugen/config.toml"
 command -v matugen >/dev/null 2>&1 || exit 0
+
 case "$1" in
 wallpaper)
-    [ -f "$2" ] || { echo "system-colors: no such image: $2" >&2; exit 1; }
-    exec matugen image "$2" -c "$cfg" -m dark -q
+    img=$2 scheme=${3:-vibrant} accent=${4:-wallpaper} out=$5 apps=${6:-1}
+    [ -f "$img" ] || { echo "system-colors: no such image: $img" >&2; exit 1; }
+    [ -n "$out" ] || { echo "system-colors: no palette path" >&2; exit 2; }
+    mkdir -p "$(dirname "$out")"
+    matugen image "$img" -c "$cfg" -m dark -t "scheme-$scheme" --dry-run -j hex -q > "$out.tmp" || exit 1
+    perl -MJSON::PP -0 -e '
+        my ($in, $accent) = @ARGV;
+        open my $f, "<", $in or die; local $/; my $d = JSON::PP->new->decode(<$f>);
+        my $c = $d->{colors};
+        my $get = sub { $c->{$_[0]}{default}{color} };
+        my $set = sub { my ($k, $v) = @_; $c->{$k}{$_}{color} = $v for qw(dark default light) };
+        # WCAG relative luminance and contrast
+        my $lum = sub {
+            my @v = map { my $x = hex($_) / 255; $x <= 0.03928 ? $x / 12.92 : (($x + 0.055) / 1.055) ** 2.4 }
+                ($_[0] =~ /^#(..)(..)(..)/);
+            0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2];
+        };
+        my $contrast = sub { my ($a, $b) = map { $lum->($_) } @_; ($a > $b ? $a + 0.05 : $b + 0.05) / ($a > $b ? $b + 0.05 : $a + 0.05) };
+        if ($accent eq "wallpaper") {
+            my $src = $get->("source_color");
+            # only when it stands out on the background; a very dark source keeps the pastel
+            if ($src && $contrast->($src, $get->("surface")) >= 2.5) {
+                my $fg = $contrast->($src, $get->("on_surface")) >= $contrast->($src, $get->("surface"))
+                    ? $get->("on_surface") : $get->("surface");
+                $set->("primary", $src);
+                $set->("on_primary", $fg);
+                $set->("surface_tint", $src);
+            }
+        }
+        print JSON::PP->new->canonical->encode($d);
+    ' "$out.tmp" "$accent" > "$out" || exit 1
+    rm -f "$out.tmp"
+    [ "$apps" = 1 ] && exec matugen json "$out" -c "$cfg" -q
+    exit 0
     ;;
 tracing)
     exec matugen json "$shell/matugen/tracing.json" -c "$cfg" -q
     ;;
 *)
-    echo "usage: system-colors.sh wallpaper <image> | tracing" >&2
+    echo "usage: system-colors.sh wallpaper <image> <scheme> <accent> <palette.json> <apps> | tracing" >&2
     exit 2
     ;;
 esac

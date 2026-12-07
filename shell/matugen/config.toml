@@ -23,7 +23,9 @@ magenta = "#c6b4e4"
 [templates.kitty]
 input_path = "./templates/kitty.conf"
 output_path = "~/.config/kitty/colors.conf"
-post_hook = "pkill -USR1 -x kitty || true"
+# kitty reloads its config (and so colors.conf) on SIGUSR1. On NixOS the process is
+# named .kitty-wrapped, so `-x kitty` alone reaches no window: both names.
+post_hook = "pkill -USR1 -x kitty; pkill -USR1 -x .kitty-wrapped; true"
 
 [templates.niri]
 input_path = "./templates/niri.kdl"

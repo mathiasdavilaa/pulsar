@@ -5,25 +5,34 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// The desktop follows the shell's colors: whenever the theme (Tracing or Wallpaper)
-// or, in the Wallpaper theme, the wallpaper changes, assets/system-colors.sh renders
-// the matugen templates (matugen/) for kitty, niri, GTK, Zed, Vesktop and fish.
-// Tracing renders them with the fixed palette, Wallpaper with Material You from the
-// image. Settings → General can turn it off (`systemColors`).
-//  - What was last applied is remembered (`systemColorsApplied`), so a restart
-//    doesn't rewrite the files (and reload kitty) for nothing.
-//  - Changes are debounced, and one that lands while matugen runs is applied after.
+// One palette for the shell and the desktop's apps (assets/system-colors.sh).
+//  - Wallpaper theme: matugen turns the wallpaper into a palette, written to
+//    statePath("colors.json"), which Appearance reads (so the shell's colors are
+//    exactly the apps'); `Settings.desktopScheme` picks how strong it is (Soft,
+//    Vivid, Playful) and `Settings.accentStyle` whether the primary is the image's
+//    own color or Material's pastel. With "Color the desktop too"
+//    (`Settings.systemColors`) the same palette also renders the templates in
+//    matugen/ for kitty, niri, GTK, Zed, Vesktop and fish.
+//  - Tracing theme: the apps get the fixed Tracing palette (when on); the shell
+//    needs nothing (its Tracing scheme is built in).
+//  - Run once each time the shell starts (something else may have rewritten the
+//    files: matugen by hand, a rebuild), then on every change; `applied`
+//    remembers the last one for the session. Debounced, and a change that lands
+//    while matugen runs is applied after.
 //  - Test instances (offscreen) never touch the user's files.
 Singleton {
     id: root
 
-    readonly property bool enabled: Settings.ready && Settings.systemColors
-        && Quickshell.env("QT_QPA_PLATFORM") !== "offscreen"
-    // "tracing" or "wallpaper:<path>"; "" = nothing to do
-    readonly property string wanted: !enabled ? ""
-        : Appearance.theme === "wallpaper" ? (Wallpapers.current ? "wallpaper:" + Wallpapers.current : "")
-        : "tracing"
+    readonly property string palettePath: Quickshell.statePath("colors.json")
+    readonly property bool usable: Settings.ready && Quickshell.env("QT_QPA_PLATFORM") !== "offscreen"
+    readonly property bool apps: Settings.systemColors
+    // what should be in place; "" = nothing to do
+    readonly property string wanted: !usable ? ""
+        : Appearance.theme === "wallpaper"
+            ? (Wallpapers.current ? ["wallpaper", Settings.desktopScheme, Settings.accentStyle, apps ? 1 : 0, Wallpapers.current].join("|") : "")
+            : apps ? "tracing" : ""
 
+    property string applied: ""
     onWantedChanged: if (wanted !== "") settle.restart()
     Timer {
         id: settle
@@ -32,13 +41,17 @@ Singleton {
     }
 
     function apply() {
-        if (wanted === "" || wanted === Settings.systemColorsApplied || proc.running)
+        if (wanted === "" || wanted === applied || proc.running)
             return;
         const target = wanted;
+        const script = Quickshell.shellPath("assets/system-colors.sh");
+        if (target === "tracing") {
+            proc.command = [script, "tracing"];
+        } else {
+            const p = target.split("|");
+            proc.command = [script, "wallpaper", p.slice(4).join("|"), p[1], p[2], palettePath, p[3]];
+        }
         proc.target = target;
-        proc.command = target === "tracing"
-            ? [Quickshell.shellPath("assets/system-colors.sh"), "tracing"]
-            : [Quickshell.shellPath("assets/system-colors.sh"), "wallpaper", target.slice("wallpaper:".length)];
         proc.running = true;
     }
 
@@ -50,9 +63,9 @@ Singleton {
         }
         onExited: code => {
             if (code === 0)
-                Settings.systemColorsApplied = target;
+                root.applied = target;
             // something changed while it ran
-            if (root.wanted !== "" && root.wanted !== Settings.systemColorsApplied)
+            if (root.wanted !== "" && root.wanted !== root.applied)
                 settle.restart();
         }
     }

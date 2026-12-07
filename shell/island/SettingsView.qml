@@ -147,6 +147,29 @@ Item {
                             onPicked: k => Appearance.theme = k
                         }
                     }
+                    // the wallpaper palette (shell and apps alike); only meaningful in that theme
+                    SRow {
+                        enabled: Appearance.theme === "wallpaper"
+                        opacity: enabled ? 1 : 0.4
+                        title: "Intensity"
+                        hint: "How strongly the palette takes the wallpaper's colors"
+                        Segmented {
+                            current: Settings.desktopScheme
+                            model: [{ key: "tonal-spot", label: "Soft" }, { key: "vibrant", label: "Vivid" }, { key: "expressive", label: "Playful" }]
+                            onPicked: k => Settings.desktopScheme = k
+                        }
+                    }
+                    SRow {
+                        enabled: Appearance.theme === "wallpaper"
+                        opacity: enabled ? 1 : 0.4
+                        title: "Accent"
+                        hint: "The wallpaper's own color, or Material's softer pastel"
+                        Segmented {
+                            current: Settings.accentStyle
+                            model: [{ key: "wallpaper", label: "Wallpaper" }, { key: "material", label: "Pastel" }]
+                            onPicked: k => Settings.accentStyle = k
+                        }
+                    }
                     SRow {
                         title: "Color the desktop too"
                         hint: "kitty, niri, GTK, Zed, Vesktop and fish follow these colors (matugen)"

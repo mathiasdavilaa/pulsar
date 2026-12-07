@@ -17,7 +17,8 @@ Singleton {
     property alias layout: s.layout             // "notch" | "bar" (ShellState.mode follows it)
     property alias theme: s.theme               // "tracing" | "wallpaper" (Appearance.theme)
     property alias systemColors: s.systemColors // the desktop's apps follow the theme (SystemColors, matugen)
-    property alias systemColorsApplied: s.systemColorsApplied // what was last applied ("tracing" | "wallpaper:<path>")
+    property alias desktopScheme: s.desktopScheme // matugen scheme type for the Wallpaper theme: tonal-spot | vibrant | expressive
+    property alias accentStyle: s.accentStyle // Wallpaper theme's primary: "wallpaper" (the image's own color) | "material" (pastel)
     // ---- island ----
     property alias maxPills: s.maxPills         // satellite pills at once (1–3)
     // how much each pill matters to the user: -1 low, 0 normal, 1 high (PillPriority)
@@ -68,6 +69,8 @@ Singleton {
         layout = "notch";
         theme = "tracing";
         systemColors = true;
+        desktopScheme = "vibrant";
+        accentStyle = "wallpaper";
         maxPills = 2;
         pillPrioMedia = 0;
         pillPrioTimer = 0;
@@ -118,7 +121,8 @@ Singleton {
             property string layout: "notch"
             property string theme: "tracing"
             property bool systemColors: true
-            property string systemColorsApplied: ""
+            property string desktopScheme: "vibrant"
+            property string accentStyle: "wallpaper"
             property int maxPills: 2
             property int pillPrioMedia: 0
             property int pillPrioTimer: 0
