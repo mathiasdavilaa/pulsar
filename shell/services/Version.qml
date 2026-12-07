@@ -4,9 +4,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Which Pulsar this is: `VERSION` (the release, bumped by hand) plus the build.
+// Which Pulsar this is: `VERSION` (the number, bumped with every update) plus the build.
 // A Nix build writes `BUILD` next to it ("<commit> <date>", from the flake);
-// a checkout has none, so git says which commit it's on (with "+" when edited).
+// a checkout has none, so git says which commit it's on (and whether it was edited).
 Singleton {
     id: root
 
@@ -14,8 +14,7 @@ Singleton {
     property string commit: ""
     property string date: ""
     property bool checkout: false
-    // "0.1.0 · 208ab74 · 2026-12-07"
-    readonly property string full: [version, commit, date].filter(s => s !== "").join(" · ")
+    property bool edited: false  // a checkout with uncommitted changes
 
     FileView {
         id: versionFile
@@ -53,7 +52,7 @@ Singleton {
         id: dirty
         command: ["git", "-C", Quickshell.shellPath(""), "status", "--porcelain", "--", "."]
         stdout: StdioCollector {
-            onStreamFinished: if (text.trim() !== "") root.commit += "+"
+            onStreamFinished: root.edited = text.trim() !== ""
         }
     }
 }

@@ -190,7 +190,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 | Launcher | whether the apps you use most come first, the source logos, the hidden apps (to bring back) |
 | Wallpaper | the current one, the pictures folder, the crossfade, the picker |
 | Agents | connect or disconnect Claude Code, answer permission requests in the notch or in the terminal, plan usage from your login, how long the finished message shows |
-| About | the version (and the commit it was built from), where Pulsar and its saved state live; reset every setting to its default |
+| About | the version number, where Pulsar and its saved state live; reset every setting to its default |
 
 Rows marked **soon** are planned and not there yet: weather, accent color, language, lyrics, a calculator, web search and clipboard history in the launcher, a wallpaper slideshow, other coding agents, and whole pages for **Display** (night light, brightness, where pop-ups appear), **Power & idle** (dim, lock and suspend timers, a low battery warning) and **Shortcuts** (setting keys from Pulsar).
 

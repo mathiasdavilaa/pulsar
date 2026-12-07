@@ -739,9 +739,9 @@ Item {
                     title: "Version"
                     SRow {
                         title: "Pulsar " + Version.version
-                        hint: Version.commit === "" ? "Build unknown"
-                            : (Version.checkout ? "Checkout at " : "Commit ") + Version.commit
-                              + (Version.date !== "" ? " · " + Version.date : "")
+                        hint: Version.checkout
+                            ? "Running from the checkout" + (Version.edited ? ", with local changes" : "")
+                            : Version.date !== "" ? "Updated " + Version.date : ""
                     }
                 }
                 Group {
