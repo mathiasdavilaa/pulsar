@@ -130,7 +130,6 @@ Item {
             readonly property bool hasBatteries: Battery.present || Battery.peripherals.length > 0
             readonly property real batteryW: hasBatteries ? battTile.implicitW : 0
 
-            // (bar mode and the wallpaper picker moved to the corner pill, top right)
             // (notifications live in the peek's bell; focus takes the room)
             readonly property real focusW: root.leftW - row2.batteryW - (row2.hasBatteries ? 8 : 0)
             Tile {

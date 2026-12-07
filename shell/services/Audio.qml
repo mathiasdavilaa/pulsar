@@ -25,7 +25,25 @@ Singleton {
             sink.audio.muted = !sink.audio.muted;
     }
 
+    // the microphone (default source), the same way
+    readonly property PwNode source: Pipewire.defaultAudioSource
+    readonly property bool micReady: source?.ready ?? false
+    readonly property real micVolume: source?.audio?.volume ?? 0
+    readonly property bool micMuted: source?.audio?.muted ?? false
+
+    function setMicVolume(v) {
+        if (micReady && source.audio) {
+            source.audio.muted = false;
+            source.audio.volume = Math.max(0, Math.min(1, v));
+        }
+    }
+
+    function toggleMicMute() {
+        if (micReady && source.audio)
+            source.audio.muted = !source.audio.muted;
+    }
+
     PwObjectTracker {
-        objects: [root.sink]
+        objects: [root.sink, root.source]
     }
 }

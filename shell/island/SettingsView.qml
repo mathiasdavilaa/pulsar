@@ -240,7 +240,7 @@ Item {
                     title: "Notch"
                     SRow {
                         title: "Height"
-                        hint: "The closed notch, and the bar"
+                        hint: "The closed notch"
                         Segmented {
                             current: String(Settings.notchHeight)
                             model: [26, 28, 30, 32, 34].map(n => ({ key: String(n), label: String(n) }))
@@ -257,8 +257,8 @@ Item {
                         }
                     }
                     SRow {
-                        title: "Close after leaving"
-                        hint: "How long it waits once the pointer leaves"
+                        title: "Peek closes after"
+                        hint: "How long the hover peek stays once the pointer leaves"
                         Segmented {
                             current: String(Settings.closeDelay)
                             model: [{ key: "200", label: "Short" }, { key: "380", label: "Normal" }, { key: "900", label: "Long" }]
@@ -611,7 +611,7 @@ Item {
             Page {
                 key: "wallpaper"
                 title: "Wallpaper"
-                subtitle: Wallpapers.current.split("/").pop()
+                subtitle: Wallpapers.current.split("/").pop() || "None chosen yet"
                 ClippingRectangle {
                     width: parent.width
                     height: width * 9 / 16 * 0.62
@@ -730,7 +730,7 @@ Item {
                 Group {
                     title: "Screens"
                     SRow { soon: true; title: "Night light"; hint: "Warmer colors in the evening" }
-                    SRow { soon: true; title: "Brightness"; hint: "For screens that allow it" }
+                    SRow { soon: true; title: "Brightness"; hint: "A slider here; for now, pulsar call brightness" }
                     SRow { soon: true; title: "Scale and arrangement"; hint: "Each monitor's size and place" }
                 }
                 Group {

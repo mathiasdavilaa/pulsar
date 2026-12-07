@@ -18,7 +18,7 @@ Singleton {
 
 
     // Output whose island is expanded ("" = none) and the view it shows:
-    // "dashboard" | "media" | "wallpaper" | "launcher", or a panel: "sound" | "bluetooth" |
+    // "dashboard" | "media" | "wallpaper" | "launcher" | "remind" (the reminder prompt), or a panel: "sound" | "bluetooth" |
     // "power" | "network" | "clock" | "reminders" | "notifications" | "agents";
     // "settings": the settings app (from the cog in the control center);
     // "agent": the agent pill grown into its view (like "media", not a notch stage);
@@ -27,17 +27,19 @@ Singleton {
     property string expanded: ""
     property string view: "dashboard"
 
+    // Every panel stays open until Esc or a click outside it (ClickCatcher): the pointer
+    // leaving doesn't close it. Requests that take over the notch aren't pinned, so a
+    // stray click outside never dismisses them: they close through their own buttons.
+    readonly property var requests: ["approval", "auth", "consent"]
+    property bool pinned: false
     function open(output, v) {
         view = v;
         expanded = output;
-        pinned = false;
+        pinned = !requests.includes(v);
     }
-    // A panel opened from a pill stays until a click outside it (ClickCatcher) or Esc:
-    // the pointer leaving doesn't close it.
-    property bool pinned: false
+    // kept for the pills, which open their panels the same way
     function openPinned(output, v) {
         open(output, v);
-        pinned = true;
     }
 
     function toggle(output, v) {
@@ -77,10 +79,34 @@ Singleton {
     function onOff(current, arg) {
         return arg === "on" ? true : arg === "off" ? false : arg === "toggle" || arg === "" ? !current : current;
     }
+    // a level argument (volume, mic): "up" / "down" step 5, "+N" / "-N" any step, a bare
+    // number sets it; null when it isn't one
+    function levelOf(now, a) {
+        if (a === "up" || a === "down")
+            return now + (a === "up" ? 5 : -5);
+        if (/^[+-]\d+$/.test(a))
+            return now + Number(a);
+        if (/^\d+$/.test(a))
+            return Number(a);
+        return null;
+    }
+    // a duration: "5m", "90s", "1h", "1:30" (m:ss) or a bare number of minutes; -1 if not
+    function durationOf(a) {
+        let m = a.match(/^(\d+):([0-5]\d)$/);
+        if (m)
+            return (Number(m[1]) * 60 + Number(m[2])) * 1000;
+        m = a.match(/^(\d+(?:\.\d+)?)\s*(h|m|min|s)?$/);
+        if (!m)
+            return -1;
+        const unit = m[2] === "h" ? 3600 : m[2] === "s" ? 1 : 60;
+        return Math.round(Number(m[1]) * unit * 1000);
+    }
+    // the search `pulsar call launcher <text>` opens the launcher with
+    property string launcherQuery: ""
     readonly property var commands: ({
-            launcher: "toggle the app launcher",
+            launcher: "toggle the app launcher; with text, open it searching for it",
             dashboard: "toggle the control center",
-            notifications: "toggle the notifications panel",
+            notifications: "toggle the notifications panel; clear: dismiss them all",
             agents: "toggle the agents panel",
             agent: "grow the agent pill into its view (while it shows)",
             media: "grow the media pill into the media panel (while it shows)",
@@ -89,15 +115,28 @@ Singleton {
             reminders: "toggle the reminders panel",
             sound: "toggle the sound panel",
             network: "toggle the network panel",
-            bluetooth: "toggle the bluetooth panel",
+            bluetooth: "toggle the bluetooth panel; on | off: the adapter",
+            wifi: "the Wi-Fi radio: on | off | toggle (default)",
             power: "toggle the power panel",
             settings: "toggle the settings app",
             close: "close whatever is open",
             focus: "focus mode: on | off | toggle (default)",
             theme: "colors: tracing | matugen (empty: show)",
+            volume: "output volume: up | down (5 %), +N | -N, 0–100, mute (toggles); empty: show",
+            mic: "microphone: up | down (5 %), +N | -N, 0–100, mute (toggles); empty: show",
+            play: "the media pill's player: toggle (default) | next | prev | +N | -N (seconds) | player (switch)",
+            timer: "countdown: 5m | 90s | 1h | 1:30 (set and start), +N | -N (minutes), toggle | reset; empty: show",
+            stopwatch: "stopwatch: toggle (default) | lap | reset | time (show it)",
+            remind: "a reminder for today: [HH:mm] <text>",
+            "remind-prompt": "open a prompt to write a reminder",
+            brightness: "the focused monitor's brightness (DDC/CI): up | down (5 %), +N | -N, 0–100; empty: show",
+            monitors: "turn the screens off (niri, like power-off-monitors) | on",
             "wallpaper-set": "set the wallpaper: <path>",
             "wallpaper-dir": "set the wallpapers folder: <path>",
             "wallpaper-get": "print the current wallpaper",
+            "wallpaper-next": "the next picture in the folder",
+            "wallpaper-prev": "the previous picture in the folder",
+            "wallpaper-random": "a random picture from the folder",
             pills: "the pills' priority right now, and why",
             status: "print the shell's state as JSON",
             help: "list the commands"
@@ -106,9 +145,22 @@ Singleton {
     IpcHandler {
         target: "pulsar"
 
-        function launcher(arg: string): string { return root.toggleView("launcher", arg); }
+        function launcher(arg: string): string {
+            const a = arg.trim();
+            if (a === "" || a === "open" || a === "close")
+                return root.toggleView("launcher", a);
+            root.launcherQuery = a; // the launcher takes it as it opens (or now, if open)
+            root.open(root.focusedOutput(), "launcher");
+            return "open";
+        }
         function dashboard(arg: string): string { return root.toggleView("dashboard", arg); }
-        function notifications(arg: string): string { return root.toggleView("notifications", arg); }
+        function notifications(arg: string): string {
+            if (arg === "clear") {
+                Notifs.clearAll();
+                return "cleared";
+            }
+            return root.toggleView("notifications", arg);
+        }
         function agents(arg: string): string { return root.toggleView("agents", arg); }
         function agent(arg: string): string { return root.toggleView("agent", arg); }
         function media(arg: string): string { return root.toggleView("media", arg); }
@@ -117,10 +169,141 @@ Singleton {
         function reminders(arg: string): string { return root.toggleView("reminders", arg); }
         function sound(arg: string): string { return root.toggleView("sound", arg); }
         function network(arg: string): string { return root.toggleView("network", arg); }
-        function bluetooth(arg: string): string { return root.toggleView("bluetooth", arg); }
+        function bluetooth(arg: string): string {
+            if (arg === "on" || arg === "off") {
+                if (!Bt.available)
+                    return "no bluetooth adapter";
+                Bt.setEnabled(arg === "on");
+                return arg;
+            }
+            return root.toggleView("bluetooth", arg);
+        }
+        function wifi(arg: string): string {
+            if (!["", "on", "off", "toggle"].includes(arg))
+                return "usage: wifi [on | off | toggle]";
+            const on = root.onOff(Net.wifiEnabled, arg);
+            Net.setWifi(on);
+            return on ? "on" : "off";
+        }
         function power(arg: string): string { return root.toggleView("power", arg); }
         function settings(arg: string): string { return root.toggleView("settings", arg); }
 
+        // "up" / "down" step 5 %, "+N" / "-N" any step, a bare number sets it, "mute" toggles
+        function volume(arg: string): string {
+            const a = arg.trim();
+            if (!Audio.ready)
+                return "no audio output";
+            if (a === "mute") {
+                const muted = !Audio.muted;
+                Audio.toggleMute();
+                return muted ? "muted" : Math.round(Audio.volume * 100) + "%";
+            }
+            const now = Math.round(Audio.volume * 100);
+            if (a === "")
+                return Audio.muted ? "muted" : now + "%";
+            const to = root.levelOf(now, a);
+            if (to === null)
+                return "usage: volume [up | down | +N | -N | 0-100 | mute]";
+            const v = Math.max(0, Math.min(100, to));
+            Audio.setVolume(v / 100); // PipeWire answers later: report what was asked
+            return v + "%";
+        }
+        // the microphone, the same way
+        function mic(arg: string): string {
+            const a = arg.trim();
+            if (!Audio.micReady)
+                return "no microphone";
+            if (a === "mute") {
+                const muted = !Audio.micMuted;
+                Audio.toggleMicMute();
+                return muted ? "muted" : Math.round(Audio.micVolume * 100) + "%";
+            }
+            const now = Math.round(Audio.micVolume * 100);
+            if (a === "")
+                return Audio.micMuted ? "muted" : now + "%";
+            const to = root.levelOf(now, a);
+            if (to === null)
+                return "usage: mic [up | down | +N | -N | 0-100 | mute]";
+            const v = Math.max(0, Math.min(100, to));
+            Audio.setMicVolume(v / 100);
+            return v + "%";
+        }
+        // the player the media pill follows
+        function play(arg: string): string {
+            const a = arg.trim();
+            if (!Media.active)
+                return "nothing playing";
+            if (a === "" || a === "toggle")
+                Media.toggle();
+            else if (a === "next")
+                Media.next();
+            else if (a === "prev" || a === "previous")
+                Media.previous();
+            else if (a === "player")
+                Media.cycle();
+            else if (/^[+-]\d+$/.test(a))
+                Media.seekTo(Media.position + Number(a));
+            else
+                return "usage: play [toggle | next | prev | +N | -N | player]";
+            return [Media.title, Media.artist].filter(s => s).join(" — ");
+        }
+        // the countdown: a duration sets it and starts it
+        function timer(arg: string): string {
+            const a = arg.trim();
+            if (a === "toggle")
+                Timers.toggle();
+            else if (a === "reset")
+                Timers.reset();
+            else if (/^[+-]\d+$/.test(a))
+                Timers.addMinutes(Number(a));
+            else if (a !== "") {
+                const ms = root.durationOf(a);
+                if (ms <= 0)
+                    return "usage: timer [5m | 90s | 1h | 1:30 | +N | -N | toggle | reset]";
+                Timers.setMs(ms);
+                Timers.toggle();
+            }
+            return Timers.format(Timers.remaining) + (Timers.running ? " running" : " paused");
+        }
+        function stopwatch(arg: string): string {
+            const a = arg.trim();
+            if (a === "" || a === "toggle")
+                Timers.swToggle();
+            else if (a === "lap")
+                Timers.swLap();
+            else if (a === "reset")
+                Timers.swReset();
+            else if (a !== "time") // not "show": `qs ipc` takes that word itself
+                return "usage: stopwatch [toggle | lap | reset | time]";
+            return Timers.format(Timers.elapsed) + (Timers.swRunning ? " running" : " stopped");
+        }
+        // "18:30 Call the dentist", or just the text (no time), for today
+        function remind(arg: string): string {
+            const m = arg.trim().match(/^(\d{1,2}:\d{2})\s+(.+)$/);
+            const time = m ? Reminders.normTime(m[1]) : "";
+            const text = (m ? m[2] : arg).trim();
+            if (text === "" || time === null)
+                return "usage: remind [HH:mm] <text>";
+            Reminders.add(new Date(), text, time);
+            return "today" + (time ? " at " + time : "") + ": " + text;
+        }
+        function remindPrompt(arg: string): string {
+            root.open(root.focusedOutput(), "remind");
+            return "open";
+        }
+        // the focused monitor, over DDC/CI (services/Brightness.qml)
+        function brightness(arg: string): string {
+            return Brightness.change(root.focusedOutput(), arg);
+        }
+        // niri powers the screens back on by itself at the next key press or pointer move
+        function monitors(arg: string): string {
+            if (arg === "on") {
+                Niri.action("PowerOnMonitors");
+                return "on";
+            }
+            Niri.action("PowerOffMonitors");
+            return "off";
+        }
         function close(arg: string): string {
             root.collapse();
             return "closed";
@@ -147,6 +330,15 @@ Singleton {
         }
         function wallpaperGet(arg: string): string {
             return Wallpapers.current;
+        }
+        function wallpaperNext(arg: string): string {
+            return Wallpapers.step(1) || "no pictures in " + Wallpapers.directory;
+        }
+        function wallpaperPrev(arg: string): string {
+            return Wallpapers.step(-1) || "no pictures in " + Wallpapers.directory;
+        }
+        function wallpaperRandom(arg: string): string {
+            return Wallpapers.step(0) || "no pictures in " + Wallpapers.directory;
         }
         // the pills' priority right now, most important first, with the reasons
         function pills(arg: string): string {

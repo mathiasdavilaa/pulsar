@@ -31,6 +31,18 @@ in
       '';
     };
 
+    ddc = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Let Pulsar change external monitors' brightness over DDC/CI
+        (`pulsar call brightness`): loads the i2c-dev kernel module and installs
+        ddcutil's udev rules, which give the logged-in user access to the
+        monitors' I2C buses (no group needed). The monitor needs DDC/CI turned on
+        in its own menu.
+      '';
+    };
+
     fonts = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -50,6 +62,10 @@ in
     # Pulsar provides needs polkit itself
     services.upower.enable = lib.mkDefault true;
     security.polkit.enable = lib.mkDefault true;
+
+    # brightness over DDC/CI: the I2C devices, and the user's access to them
+    boot.kernelModules = lib.mkIf cfg.ddc [ "i2c-dev" ];
+    services.udev.packages = lib.mkIf cfg.ddc [ pkgs.ddcutil ];
 
     systemd.user.services.pulsar = lib.mkIf cfg.autostart {
       description = "Pulsar desktop shell";

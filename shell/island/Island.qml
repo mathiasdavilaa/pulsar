@@ -64,6 +64,7 @@ PanelWindow {
             settings: settingsView,
             reminders: remPanel,
             launcher: launcherView,
+            remind: remindPrompt,
             notifications: notifPanel,
             toast: toastView,
             agents: agentsPanel,
@@ -84,16 +85,16 @@ PanelWindow {
     // tall enough for the tallest view (every expanded view must be listed here)
     implicitHeight: Math.max(dash.implicitHeight, soundPanel.implicitHeight, btPanel.implicitHeight,
         powerPanel.implicitHeight, netPanel.implicitHeight, clockPanel.implicitHeight, remPanel.implicitHeight, settingsView.implicitHeight,
-        launcherView.implicitHeight, notifPanel.implicitHeight, toastView.implicitHeight, agentsPanel.implicitHeight, approvalView.implicitHeight, authView.implicitHeight, consentView.implicitHeight,
+        launcherView.implicitHeight, remindPrompt.implicitHeight, notifPanel.implicitHeight, toastView.implicitHeight, agentsPanel.implicitHeight, approvalView.implicitHeight, authView.implicitHeight, consentView.implicitHeight,
         media.implicitHeight, wall.implicitHeight) + pad * 2 + Appearance.bar.flare + 4
     exclusiveZone: Appearance.island.compactH
     color: "transparent"
 
     WlrLayershell.namespace: "shell-island"
     WlrLayershell.layer: WlrLayer.Top
-    // the launcher and the password prompt take the keyboard outright (so you can type
-    // at once); other expanded views only on demand
-    WlrLayershell.keyboardFocus: stage === "launcher" || stage === "auth" ? WlrKeyboardFocus.Exclusive
+    // the launcher, the reminder prompt and the password prompt take the keyboard
+    // outright (so you can type at once); other expanded views only on demand
+    WlrLayershell.keyboardFocus: stage === "launcher" || stage === "remind" || stage === "auth" ? WlrKeyboardFocus.Exclusive
         : expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Only the island, the satellite pills and (in focus mode) the
@@ -159,6 +160,8 @@ PanelWindow {
             wall.keyTarget.forceActiveFocus();
         } else if (stage === "launcher") {
             launcherView.reset(); // focuses its search field
+        } else if (stage === "remind") {
+            remindPrompt.reset(); // focuses its text field
         } else if (stage === "auth") {
             authView.reset(); // focuses the password field
         } else {
@@ -629,6 +632,18 @@ PanelWindow {
                 anchors.centerIn: parent
                 width: implicitWidth
                 height: implicitHeight
+                output: win.output
+            }
+        }
+
+        Stage {
+            active: win.stage === "remind"
+            RemindPrompt {
+                id: remindPrompt
+                anchors.centerIn: parent
+                width: implicitWidth
+                height: implicitHeight
+                output: win.output
             }
         }
 
@@ -662,16 +677,10 @@ PanelWindow {
 
     Timer {
         id: leave
-        // the notifications panel sits far from the pointer: more slack
-        interval: win.stage === "notifications" ? Math.max(1000, Settings.closeDelay) : Settings.closeDelay
-        onTriggered: {
-            win.peeking = false;
-            // never while typing: the keyboard holds it open until Esc
-            // (requests waiting on an answer never close on their own)
-            // (a panel opened from a pill stays: only a click outside or Esc close it)
-            if (win.expanded && win.touched && !ShellState.pinned && !["wallpaper", "approval", "auth", "consent"].includes(win.stage) && !win.typing)
-                ShellState.collapse();
-        }
+        interval: Settings.closeDelay
+        // the pointer leaving only ends the hover peek: an open panel stays until Esc or
+        // a click outside it (ShellState.pinned, ClickCatcher)
+        onTriggered: win.peeking = false
     }
 
     // A stage fades in a beat after the shape starts morphing, and out quickly.

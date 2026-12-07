@@ -15,6 +15,8 @@ import qs.services
 Item {
     id: root
 
+    property string output // the monitor it's on (a search sent from outside goes to the open one)
+
     readonly property int rowH: 44
     readonly property int rows: 8
     readonly property alias field: search
@@ -29,13 +31,27 @@ Item {
     implicitWidth: 520
     implicitHeight: bar.height + 10 + rows * rowH + 10 + keys.height
 
-    // fresh every time it opens
+    // fresh every time it opens (with the search `pulsar call launcher <text>` left, if any)
     function reset() {
         closeMenu();
-        search.text = "";
+        search.text = ShellState.launcherQuery;
+        ShellState.launcherQuery = "";
         list.currentIndex = 0;
         list.jumpTo(0);
         search.forceActiveFocus();
+    }
+
+    // a search sent while the launcher is already open
+    Connections {
+        target: ShellState
+        function onLauncherQueryChanged() {
+            if (ShellState.launcherQuery !== "" && ShellState.expanded === root.output && ShellState.view === "launcher") {
+                root.closeMenu();
+                search.text = ShellState.launcherQuery;
+                ShellState.launcherQuery = "";
+                search.forceActiveFocus();
+            }
+        }
     }
 
     // Hiding: the row first folds away (it fades and slides aside while its height

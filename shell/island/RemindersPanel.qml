@@ -388,19 +388,10 @@ Item {
                     font.family: Appearance.font.mono
                     font.pixelSize: Appearance.font.small
                     color: addRow.badTime ? Appearance.m3.error : Appearance.m3.surfaceFg
-                    // shaped into HH:mm while typing: digits only, the colon placed after the
-                    // hour, a leading 0 when the first digit can't start an hour (9 → 09),
-                    // and digits that would make an impossible time are refused
+                    // shaped into HH:mm while typing (Reminders.shapeTime)
                     onTextEdited: {
                         addRow.badTime = false;
-                        let d = text.replace(/\D/g, "").slice(0, 4);
-                        if (d.length >= 1 && d[0] > "2")
-                            d = ("0" + d).slice(0, 4);
-                        if (d.length >= 2 && Number(d.slice(0, 2)) > 23)
-                            d = d.slice(0, 1);
-                        if (d.length >= 3 && d[2] > "5")
-                            d = d.slice(0, 2);
-                        const shaped = d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
+                        const shaped = Reminders.shapeTime(text);
                         if (shaped !== text) {
                             text = shaped;
                             cursorPosition = text.length;

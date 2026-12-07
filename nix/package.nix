@@ -17,13 +17,15 @@
   procps,
   util-linux,
   findutils,
+  ddcutil,
   # the commit and date this build comes from (the flake passes them); shown in Settings → About
   rev ? "unknown",
   date ? "",
 }:
 
 let
-  # what the shell and its scripts call: qs itself, the apps' colors (matugen), sounds (pw-play), the timer's
+  # what the shell and its scripts call: qs itself, the apps' colors (matugen), screen
+  # brightness (ddcutil), sounds (pw-play), the timer's
   # and reminders' notifications (notify-send), the network panel (nmcli, ip,
   # ping, curl), the small helpers (perl) and the usual tools
   runtimeDeps = [
@@ -42,6 +44,7 @@ let
     procps
     util-linux
     findutils
+    ddcutil
   ];
 in
 stdenvNoCC.mkDerivation {

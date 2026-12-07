@@ -25,7 +25,7 @@ Singleton {
     property alias pillPrioMedia: s.pillPrioMedia
     property alias pillPrioTimer: s.pillPrioTimer
     property alias pillPrioAgent: s.pillPrioAgent
-    property alias notchHeight: s.notchHeight   // the closed notch / the bar (26–36)
+    property alias notchHeight: s.notchHeight   // the closed notch (26–36)
     property alias peekDelay: s.peekDelay       // ms of hover before the peek
     property alias closeDelay: s.closeDelay     // ms after the pointer leaves
     // ---- motion ----

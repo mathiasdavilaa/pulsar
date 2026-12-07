@@ -50,6 +50,25 @@ Singleton {
         state.current = path;
     }
 
+    // the next (dir 1) or previous (-1) picture in the folder, wrapping around; 0 = a random one
+    function step(dir) {
+        const n = folder.count;
+        if (n === 0)
+            return "";
+        const i = indexOf(current);
+        let j;
+        if (dir === 0) {
+            j = Math.floor(Math.random() * n);
+            if (n > 1 && j === i)
+                j = (j + 1) % n;
+        } else {
+            j = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
+        }
+        const path = folder.get(j, "filePath");
+        set(path);
+        return path;
+    }
+
     function indexOf(path) {
         for (let i = 0; i < folder.count; i++)
             if (folder.get(i, "filePath") === path)

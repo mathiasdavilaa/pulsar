@@ -67,6 +67,7 @@ Pulsar is a flake. Add it to your system flake:
 |---|---|---|
 | `programs.pulsar.enable` | `false` | install and run Pulsar |
 | `programs.pulsar.autostart` | `true` | start it with the graphical session; off to start it yourself (`spawn-at-startup "pulsar" "run"` in niri) |
+| `programs.pulsar.ddc` | `true` | brightness for external monitors over DDC/CI: loads `i2c-dev` and ddcutil's udev rules (the logged-in user gets access; no group). Takes effect after a reboot, or `sudo modprobe i2c-dev` |
 | `programs.pulsar.fonts` | `true` | install Geist, Geist Mono and GeistMono Nerd Font |
 | `programs.pulsar.package` | this flake's | the package to use |
 
@@ -146,7 +147,7 @@ Pills slide out of the notch for what's going on right now. All of them share on
 | **Timer** | a ring with the countdown (or the stopwatch's current minute) and the time. Click it to open the clock panel. |
 | **Agent** | while Claude works: *Working*. Waiting for your permission: *Needs you*. Finished: its last message for a moment. Click it to see the task's progress. |
 
-What a pill opens stays open until you click outside it (or press Esc), even if the pointer wanders off.
+Every panel, including what a pill opens, stays open until you click outside it or press Esc, even if the pointer wanders off.
 
 At most **two** pills show at a time (one to three in the settings). When there are more, the more important ones win: Pulsar weighs what each is doing (in use, waiting on you, time running out, playing or paused, something that just happened) plus your own Low/Normal/High per pill in Settings → Island. An agent waiting for your permission beats music that is paused; a timer's last minute rises. `pulsar call pills` shows the ranking and why.
 
@@ -184,7 +185,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 | Page | What you can change |
 |---|---|
 | General | the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps |
-| Island | the notch height, its border, how soon it peeks on hover, how soon it closes when the pointer leaves, how many pills show at once (1–3) |
+| Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
 | Notifications | how long a pop-up shows, how long they're kept, clear all, each sound on or off, focus mode and what it does (tuck the pills, hold notifications, let critical ones through) |
@@ -212,10 +213,24 @@ pulsar start | restart | stop | run # start, restart or stop it (run: in the for
 | `media`, `agent` | grow that pill into its view (while the pill shows) |
 | `close` | close whatever is open |
 | `focus [on\|off\|toggle]` | focus mode (toggles by default) |
+| `volume [up\|down\|+N\|-N\|0-100\|mute]` | the output volume: 5 % steps, any step, a set level, or mute (toggles); empty prints it |
+| `mic [up\|down\|+N\|-N\|0-100\|mute]` | the microphone, the same way |
+| `brightness [up\|down\|+N\|-N\|0-100]` | the focused monitor's brightness over DDC/CI (external monitors; needs `programs.pulsar.ddc`, on by default, and DDC/CI on in the monitor's menu); empty prints it |
+| `monitors [off\|on]` | turn the screens off, like niri's power-off-monitors (any key or pointer move wakes them) |
+| `play [toggle\|next\|prev\|+N\|-N\|player]` | the media pill's player: play/pause (default), next, previous, seek N seconds, or switch player |
+| `timer [5m\|90s\|1h\|1:30\|+N\|-N\|toggle\|reset]` | the countdown: a duration sets it and starts it; +N / -N minutes; empty prints it |
+| `stopwatch [toggle\|lap\|reset\|time]` | the stopwatch (toggles by default; `time` prints it) |
+| `remind [HH:mm] <text>` | a reminder for today (a time makes it notify) |
+| `remind-prompt` | open a prompt in the notch to write a reminder (today or tomorrow, optional time) |
+| `launcher <text>` | open the launcher already searching for the text |
+| `notifications clear` | dismiss every notification |
+| `bluetooth [on\|off]` | turn the Bluetooth adapter on or off (no argument: toggle the panel) |
+| `wifi [on\|off\|toggle]` | the Wi-Fi radio (toggles by default) |
 | `theme [tracing\|matugen]` | Tracing colors, or a Material You palette matugen makes from your wallpaper |
 | `wallpaper-set <path>` | set the wallpaper |
 | `wallpaper-dir <folder>` | choose the wallpapers folder |
 | `wallpaper-get` | print the current wallpaper |
+| `wallpaper-next`, `wallpaper-prev`, `wallpaper-random` | the next, previous or a random picture from the folder |
 | `pills` | the pills' priority right now, and why |
 | `status` | the shell's state, as JSON |
 
@@ -225,10 +240,21 @@ Pulsar has no keybindings of its own; niri runs `pulsar`. For example, in `~/.co
 
 ```kdl
 binds {
-    Mod+Space { spawn "/path/to/this/repo/shell/bin/pulsar" "call" "launcher"; }
-    Mod+C     { spawn "/path/to/this/repo/shell/bin/pulsar" "call" "dashboard"; }
-    Mod+N     { spawn "/path/to/this/repo/shell/bin/pulsar" "call" "notifications"; }
-    Mod+F     { spawn "/path/to/this/repo/shell/bin/pulsar" "call" "focus"; }
+    Mod+Space { spawn "pulsar" "call" "launcher"; }
+    Mod+C     { spawn "pulsar" "call" "dashboard"; }
+    Mod+N     { spawn "pulsar" "call" "notifications"; }
+    Mod+F     { spawn "pulsar" "call" "focus"; }
+    Mod+R     { spawn "pulsar" "call" "remind-prompt"; }
+
+    XF86AudioRaiseVolume  allow-when-locked=true { spawn "pulsar" "call" "volume" "up"; }
+    XF86AudioLowerVolume  allow-when-locked=true { spawn "pulsar" "call" "volume" "down"; }
+    XF86AudioMute         allow-when-locked=true { spawn "pulsar" "call" "volume" "mute"; }
+    XF86AudioMicMute      allow-when-locked=true { spawn "pulsar" "call" "mic" "mute"; }
+    XF86AudioPlay         { spawn "pulsar" "call" "play"; }
+    XF86AudioNext         { spawn "pulsar" "call" "play" "next"; }
+    XF86AudioPrev         { spawn "pulsar" "call" "play" "prev"; }
+    XF86MonBrightnessUp   { spawn "pulsar" "call" "brightness" "up"; }
+    XF86MonBrightnessDown { spawn "pulsar" "call" "brightness" "down"; }
 }
 ```
 
