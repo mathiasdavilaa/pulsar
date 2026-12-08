@@ -69,6 +69,18 @@ Singleton {
         return path;
     }
 
+    // the pictures in the folder, [{ path, name }], those whose name contains `part` (all if empty)
+    function pictures(part) {
+        const p = String(part ?? "").trim().toLowerCase();
+        const out = [];
+        for (let i = 0; i < folder.count; i++) {
+            const name = String(folder.get(i, "fileName"));
+            if (!p || name.toLowerCase().includes(p))
+                out.push({ path: folder.get(i, "filePath"), name: name });
+        }
+        return out;
+    }
+
     // the first picture in the folder whose name contains this (case aside); "" if none
     function match(part) {
         const p = String(part).trim().toLowerCase();

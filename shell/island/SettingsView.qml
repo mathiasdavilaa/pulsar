@@ -42,6 +42,15 @@ Item {
         wsOutput = output;
     }
 
+    // a page asked for from outside (the launcher's ">settings" rows)
+    Connections {
+        target: ShellState
+        function onSettingsPageChanged() {
+            if (ShellState.settingsPage !== "")
+                root.page = ShellState.settingsPage; // (each monitor's settings app takes it; not cleared here)
+        }
+    }
+
     // the Workspaces page: the connected monitors, and whose names it shows (the one
     // the settings opened on, at first)
     readonly property var monitors: Quickshell.screens.map(s => s.name)

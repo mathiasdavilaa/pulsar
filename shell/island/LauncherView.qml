@@ -20,64 +20,42 @@ Item {
     readonly property int rowH: 44
     readonly property int rows: 8
     readonly property alias field: search
-    property var results: Launcher.search(search.text)
-
-    // ---- commands (services/Commands.qml): a chip in the search bar ----
-    // Typing a command's word and a space (or Enter on its suggestion) puts its chip
-    // before the cursor; what follows is its argument. Backspace on an empty field or
-    // Esc takes the chip away.
-    property var cmd: null
-    property string armed: "" // a dangerous command waiting for its second Enter
-    function useCommand(c, rest) {
-        cmd = c;
-        search.text = rest ?? "";
-        search.forceActiveFocus();
-    }
-    function dropCommand() {
-        cmd = null;
-        search.text = "";
-    }
-    function runCommand(c, t) {
-        if (c.danger && armed !== c.key) {
-            armed = c.key; // "press Enter again"
+    // ---- commands (services/Commands.qml), behind ">": the list holds their rows ----
+    // ">" lists the modules; Enter on one fills in ">volume " and the list becomes its
+    // subcommands; Enter on one of those runs it (a dangerous one asks twice).
+    readonly property bool commanding: search.text.startsWith(">")
+    readonly property var module: commanding ? Commands.moduleOf(search.text) : null
+    property var results: commanding ? Commands.rows(search.text) : Launcher.search(search.text)
+    property string armed: "" // the dangerous row waiting for its second Enter (its id)
+    function runRow(e) {
+        if (e.fill !== undefined) {
+            search.text = e.fill;
+            search.cursorPosition = search.text.length;
+            return;
+        }
+        if (e.danger && armed !== e.id) {
+            armed = e.id;
             return;
         }
         armed = "";
-        if (c.run(t) && !c.opens)
+        if (e.run() !== false && !e.stay)
             ShellState.collapse();
     }
 
-    // ---- answers: what the search itself answers ----
-    // { code, title, detail, hint, run(), weak?, key? } or null: the active command's
-    // preview, else the calculator, else a command whose word you are typing. While
-    // one is shown it starts selected (a weak one, a word only begun, only when no
-    // app matches): Enter runs it; ↓ / Tab go into the apps, ↑ from the first comes back.
+    // ---- answers: what the search itself answers (the calculator, for now) ----
+    // { code, title, detail, hint, run(), mono? } or null. While one is shown it starts
+    // selected: Enter runs it; ↓ / Tab go into the apps, ↑ from the first comes back.
     readonly property var answer: {
-        const t = search.text;
-        if (cmd) {
-            const p = cmd.preview(t);
-            return p ? { code: cmd.code, title: p.title, detail: p.detail, hint: "runs", key: cmd.key, run: () => root.runCommand(cmd, t) } : null;
-        }
-        if (Settings.launcherCalculator) {
-            const r = Calculator.evaluate(t);
+        if (!commanding && Settings.launcherCalculator) {
+            const r = Calculator.evaluate(search.text);
             if (r)
                 return { code: 0xF00EC, title: r.text, detail: r.expr + " =", hint: "copies", mono: true, run: () => root.copy(Calculator.plain(r.value)) };
-        }
-        const m = Commands.matching(t);
-        if (m.length > 0) {
-            const c = m[0];
-            const weak = !c.words.includes(t.trim().toLowerCase());
-            if (c.arg)
-                return { code: c.code, title: c.label, detail: c.hint, hint: "uses", chip: true, weak: weak, run: () => root.useCommand(c, "") };
-            const p = c.preview("");
-            return { code: c.code, title: p.title, detail: p.detail, hint: c.opens ? "opens" : "runs", weak: weak, key: c.key, run: () => root.runCommand(c, "") };
         }
         return null;
     }
     property bool answerSelected: true
-    property bool answerPicked: false // came up to it from the apps
-    readonly property bool answerLit: answer !== null && (answer.weak && results.length > 0 ? answerPicked : answerSelected)
-    readonly property bool answerArmed: answer !== null && answer.key !== undefined && armed === answer.key
+    readonly property bool answerLit: answer !== null && answerSelected
+    readonly property bool answerArmed: false
     readonly property int answerH: answer ? 56 + 10 : 0
     property bool copied: false
     function runAnswer() {
@@ -111,7 +89,6 @@ Item {
     // fresh every time it opens (with the search `pulsar call launcher <text>` left, if any)
     function reset() {
         closeMenu();
-        cmd = null;
         armed = "";
         search.text = ShellState.launcherQuery;
         ShellState.launcherQuery = "";
@@ -166,7 +143,11 @@ Item {
     }
 
     function launch(i) {
-        launchEntry(results[i]);
+        const e = results[i];
+        if (e?.cmd)
+            runRow(e); // a command row
+        else
+            launchEntry(e);
     }
     function launchEntry(e) {
         if (!e)
@@ -206,36 +187,16 @@ Item {
             id: lens
             x: 16
             anchors.verticalCenter: parent.verticalCenter
-            code: root.cmd ? root.cmd.code : 0xF0349 // the command's, or magnify
+            // the module's icon inside one, a prompt in the commands, else magnify
+            code: root.module ? root.module.code : root.commanding ? 0xF018D : 0xF0349
             font.pixelSize: 16
             color: Appearance.m3.surfaceVariantFg
         }
-        // the command's chip (after the user's "Google | Search the Web" screenshot)
-        Rectangle {
-            id: chip
-            visible: root.cmd !== null
-            anchors.left: lens.right
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            width: visible ? chipText.implicitWidth + 20 : 0
-            height: 26
-            radius: height / 2
-            color: Appearance.m3.surfaceContainerHighest
-            border.width: 1
-            border.color: Appearance.color.border
-            StyledText {
-                id: chipText
-                anchors.centerIn: parent
-                text: root.cmd?.label ?? ""
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-            }
-        }
         TextInput {
             id: search
-            anchors.left: chip.visible ? chip.right : lens.right
-            anchors.leftMargin: chip.visible ? 10 : 12
-            anchors.right: count.visible ? count.left : parent.right
+            anchors.left: lens.right
+            anchors.leftMargin: 12
+            anchors.right: count.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             clip: true
@@ -247,16 +208,8 @@ Item {
             onTextChanged: {
                 root.menuEntry = null;
                 root.answerSelected = true;
-                root.answerPicked = false;
                 root.armed = "";
                 root.copied = false;
-                // a command's word and a space: its chip
-                if (!root.cmd) {
-                    const w = text.match(/^(\S+) $/);
-                    const c = w ? Commands.find(w[1]) : null;
-                    if (c && c.arg)
-                        Qt.callLater(() => root.useCommand(c, ""));
-                }
                 list.currentIndex = 0;
                 list.scrollTo(0);
             }
@@ -275,15 +228,15 @@ Item {
                 }
                 switch (event.key) {
                 case Qt.Key_Tab:
-                    if (root.answerLit && root.answer.chip) { // Tab takes the suggested command
-                        root.runAnswer();
+                    // on a module's row, Tab opens it like Enter
+                    if (root.commanding && root.results[list.currentIndex]?.fill !== undefined) {
+                        root.launch(list.currentIndex);
                         break;
                     }
                     // fall through: down
                 case Qt.Key_Down:
                     if (root.answerLit) {
                         root.answerSelected = false; // down into the apps
-                        root.answerPicked = false;
                     } else {
                         list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1);
                     }
@@ -292,7 +245,6 @@ Item {
                 case Qt.Key_Backtab:
                     if (root.answer && !root.answerLit && list.currentIndex === 0) {
                         root.answerSelected = true; // back up to the answer
-                        root.answerPicked = true;
                     } else {
                         list.currentIndex = Math.max(0, list.currentIndex - 1);
                     }
@@ -311,16 +263,13 @@ Item {
                         root.launch(list.currentIndex);
                     break;
                 case Qt.Key_Escape:
-                    if (root.cmd)
-                        root.dropCommand(); // the chip first
+                    // a step back at a time: a module → the modules → the apps → closed
+                    if (root.module)
+                        search.text = ">";
+                    else if (root.commanding)
+                        search.text = "";
                     else
                         ShellState.collapse();
-                    break;
-                case Qt.Key_Backspace:
-                    if (root.cmd && search.text === "" && search.selectedText === "")
-                        root.dropCommand();
-                    else
-                        return;
                     break;
                 default:
                     return;
@@ -331,18 +280,36 @@ Item {
             StyledText {
                 visible: search.text === ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.cmd ? (root.cmd.placeholder ?? "") : "Search apps or type a command…"
+                text: "Search apps, or > for commands"
+                color: Appearance.m3.outline
+                font.pixelSize: 15
+            }
+            // inside a module with nothing typed yet: what it takes, after the cursor
+            StyledText {
+                visible: root.module !== null && /^>\S+\s+$/.test(search.text)
+                x: search.contentWidth + 2
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.module?.placeholder ?? ""
+                color: Appearance.m3.outline
+                font.pixelSize: 15
+            }
+            // the modules list with nothing after ">": say so
+            StyledText {
+                visible: search.text === ">"
+                x: search.contentWidth + 4
+                anchors.verticalCenter: parent.verticalCenter
+                text: "a module, or pick one below"
                 color: Appearance.m3.outline
                 font.pixelSize: 15
             }
         }
         Caps {
             id: count
-            visible: root.cmd === null
             anchors.right: parent.right
             anchors.rightMargin: 18
             anchors.verticalCenter: parent.verticalCenter
-            text: root.results.length + (root.results.length === 1 ? " app" : " apps")
+            text: root.results.length + (root.commanding ? (root.results.length === 1 ? " command" : " commands")
+                : root.results.length === 1 ? " app" : " apps")
             color: Appearance.m3.outline
         }
     }
@@ -433,53 +400,10 @@ Item {
         }
     }
 
-    // ---- a command's examples, where the apps were (a click types one) ----
-    Column {
-        visible: root.cmd !== null
-        x: 6
-        y: bar.height + 10 + root.answerH + 8
-        width: parent.width - 12
-        spacing: 8
-        Caps {
-            visible: (root.cmd?.examples ?? []).length > 0
-            text: "For example"
-            color: Appearance.m3.outline
-        }
-        Repeater {
-            model: root.cmd?.examples ?? []
-            delegate: MouseArea {
-                id: ex
-                required property string modelData
-                width: exText.implicitWidth + 24
-                height: 30
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    search.text = modelData;
-                    search.forceActiveFocus();
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: ex.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
-                }
-                StyledText {
-                    id: exText
-                    anchors.centerIn: parent
-                    text: ex.modelData
-                    font.family: Appearance.font.mono
-                    font.pixelSize: Appearance.font.small
-                    color: Appearance.m3.surfaceVariantFg
-                }
-            }
-        }
-    }
-
     // ---- results ----
     ListView {
         id: list
         y: bar.height + 10 + root.answerH
-        visible: root.cmd === null // a command's chip shows its examples instead
         width: parent.width
         height: root.rows * root.rowH - root.answerH
         clip: true
@@ -587,7 +511,8 @@ Item {
             height: Math.max(0, (list.currentItem?.height ?? root.rowH) - 4)
             visible: list.count > 0 && !root.answerLit
             radius: height / 2
-            color: Appearance.m3.primary
+            // the accent; a dangerous command waiting for its second Enter in the error colour
+            color: root.armed !== "" && root.results[list.currentIndex]?.id === root.armed ? Appearance.m3.error : Appearance.m3.primary
             // follows its row like the scroll does (see glideRate)
             readonly property real targetY: (list.currentItem?.y ?? 0) + 2
             // (not bound to targetY: the frame animation moves it there)
@@ -603,6 +528,9 @@ Item {
             readonly property var entry: root.results[index] ?? null
             readonly property bool folding: root.leaving !== null && entry !== null && entry.id === root.leaving.id
             readonly property bool current: ListView.isCurrentItem && !root.answerLit
+            readonly property bool isCmd: entry?.cmd === true // a command row (">"), not an app
+            readonly property bool armedRow: isCmd && root.armed !== "" && root.armed === entry.id
+            readonly property color fg: armedRow ? Appearance.m3.errorFg : Appearance.m3.primaryFg
 
             width: list.width
             height: folding ? 0 : root.rowH
@@ -612,6 +540,8 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) {
+                    if (row.isCmd)
+                        return; // (the menu is for apps)
                     const p = row.mapToItem(root, mouse.x, mouse.y);
                     root.openMenu(index, p.x, p.y + 6);
                 } else if (!root.menuOpen) {
@@ -635,31 +565,58 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitSize: 26
                     asynchronous: true
-                    source: row.entry ? (Apps.iconSource(row.entry.icon) || Quickshell.iconPath("application-x-executable", true)) : ""
+                    visible: !row.isCmd
+                    source: row.isCmd ? "" : row.entry ? (Apps.iconSource(row.entry.icon) || Quickshell.iconPath("application-x-executable", true)) : ""
                 }
-                // no icon anywhere (not even the theme's generic one): an app glyph
+                // a command's glyph; for an app with no icon anywhere (not even the
+                // theme's generic one), an app glyph
                 Icon {
                     anchors.centerIn: appIcon
-                    visible: String(appIcon.source) === "" || appIcon.status === Image.Error
-                    code: 0xF003B // apps
+                    visible: row.isCmd || String(appIcon.source) === "" || appIcon.status === Image.Error
+                    code: row.isCmd ? (row.entry.code ?? 0xF018D) : 0xF003B // apps
                     font.pixelSize: 18
-                    color: row.current ? Appearance.m3.primaryFg : Appearance.m3.outline
+                    color: row.current ? row.fg : row.isCmd ? Appearance.m3.surfaceVariantFg : Appearance.m3.outline
                 }
                 StyledText {
                     anchors.left: appIcon.right
                     anchors.leftMargin: 12
                     anchors.right: parent.right
-                    anchors.rightMargin: sourceBadge.visible ? 16 + 14 + 12 : 16
+                    anchors.rightMargin: row.isCmd ? 16 + Math.min(cmdNote.implicitWidth, 200) + 12 : sourceBadge.visible ? 16 + 14 + 12 : 16
                     anchors.verticalCenter: parent.verticalCenter
-                    text: row.entry ? Launcher.displayName(row.entry) : ""
+                    text: !row.entry ? "" : row.isCmd ? (row.armedRow ? "Press Enter again: " + row.entry.title : row.entry.title) : Launcher.displayName(row.entry)
                     elide: Text.ElideRight
                     font.weight: Font.Medium
-                    color: row.current ? Appearance.m3.primaryFg : Appearance.m3.surfaceFg
+                    color: row.current ? row.fg : row.armedRow ? Appearance.m3.error : Appearance.m3.surfaceFg
+                }
+                // a command's note at the far end (and a chevron on a module: Enter opens it)
+                Row {
+                    visible: row.isCmd
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    StyledText {
+                        id: cmdNote
+                        width: Math.min(implicitWidth, 200)
+                        elide: Text.ElideRight
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.armedRow ? "to confirm" : (row.entry?.subtitle ?? "")
+                        font.pixelSize: Appearance.font.small
+                        color: row.current ? row.fg : Appearance.m3.outline
+                        opacity: row.current ? 0.75 : 1
+                    }
+                    Icon {
+                        visible: row.entry?.fill !== undefined
+                        anchors.verticalCenter: parent.verticalCenter
+                        code: 0xF0142 // chevron-right
+                        font.pixelSize: 14
+                        color: row.current ? row.fg : Appearance.m3.outline
+                    }
                 }
                 // where it comes from: Nix, Flatpak, Steam, the distro's packages…
                 SourceBadge {
                     id: sourceBadge
-                    info: Settings.launcherSources ? Launcher.badgeOf(row.entry) : null
+                    info: Settings.launcherSources && !row.isCmd ? Launcher.badgeOf(row.entry) : null
                     anchors.right: parent.right
                     anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
@@ -673,7 +630,8 @@ Item {
         StyledText {
             anchors.centerIn: parent
             visible: list.count === 0 && root.answer === null
-            text: "No apps match “" + search.text + "”"
+            text: !root.commanding ? "No apps match “" + search.text + "”"
+                : root.module ? (root.module.placeholder || "Nothing here") : "No module matches"
             color: Appearance.m3.outline
         }
     }
@@ -687,9 +645,15 @@ Item {
         spacing: 14
         Hint { caps: ["↑", "↓"]; label: "Move" }
         Hint { caps: ["Tab"]; label: "Next" }
-        Hint { caps: ["Enter"]; label: !root.answerLit ? "Open" : ({ copies: "Copy", uses: "Use", opens: "Open" })[root.answer.hint] ?? "Run" }
-        Hint { caps: ["Esc"]; label: root.cmd ? "Back" : "Close" }
+        Hint {
+            caps: ["Enter"]
+            label: root.answerLit ? "Copy"
+                : root.commanding ? (root.results[list.currentIndex]?.fill !== undefined ? "Open" : "Run")
+                : "Open"
+        }
+        Hint { caps: ["Esc"]; label: root.commanding ? "Back" : "Close" }
         Row {
+            visible: !root.commanding // (the menu is for apps)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Icon {

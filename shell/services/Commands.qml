@@ -4,32 +4,53 @@ import QtQuick
 import Quickshell
 import qs.config
 
-// The launcher's commands: shell actions typed in its search field.
+// The launcher's commands, behind ">" (after dux-shell and caelestia): ">" lists the
+// modules, ">vo" narrows them; Enter on one fills in ">volume " and the list becomes
+// its subcommands, narrowed (or given an argument) by what follows; Enter on one runs
+// it. Backspace over the space goes back to the modules.
 //
-// A command with an argument becomes a chip in the search bar (after a screenshot the
-// user liked: "Google | Search the Web"): type its word and a space (or pick its
-// suggestion with Enter / Tab), and the rest of what you type is its argument; the
-// answer card shows what Enter will do. One without an argument (lock, focus…) is
-// simply run from its suggestion card. `danger` ones ask for a second Enter.
-//
-// Each command: { key, words, label, code, placeholder?, examples?, hint, arg,
-// danger?, preview(text) → { title, detail } (null: nothing to do yet), run(text) }.
-// To add one, add it to `list`.
+// A module: { key, words, label, code, hint, placeholder, items(arg) → [row] }.
+// A row: { code, title, subtitle?, run() (false = nothing done), fill? (text to put in
+// the field instead of running), danger? (needs a second Enter), stay? (the launcher
+// stays open: it opened something else) }. `rows(text)` gives the launcher its list.
+// To add a module, add it to `modules`.
 Singleton {
     id: root
 
+    // ---- what the launcher asks ----
+
+    // the module the text is inside (">volume …"), or null
+    function moduleOf(text) {
+        const m = String(text).match(/^>(\S+)\s/);
+        return m ? find(m[1]) : null;
+    }
     function find(word) {
-        const w = word.toLowerCase();
-        return list.find(c => c.words.includes(w)) ?? null;
+        const w = String(word).toLowerCase();
+        return modules.find(m => m.words.includes(w)) ?? null;
     }
-    // commands whose word starts with this (2+ letters), exact matches first
-    function matching(text) {
-        const t = text.trim().toLowerCase();
-        if (t.length < 2 || /\s/.test(t))
-            return [];
-        return list.filter(c => c.words.some(w => w.startsWith(t)))
-            .sort((a, b) => b.words.includes(t) - a.words.includes(t));
+    // the rows for the launcher's list
+    function rows(text) {
+        const q = String(text).slice(1);
+        const m = q.match(/^(\S+)\s+([\s\S]*)$/);
+        const mod = m ? find(m[1]) : null;
+        if (mod)
+            return mod.items(m[2].trim()).map(r => Object.assign({ cmd: true, id: mod.key + ":" + r.title }, r));
+        const t = q.trim().toLowerCase();
+        return modules
+            .filter(mod => !t || mod.words.some(w => w.startsWith(t)) || mod.label.toLowerCase().startsWith(t))
+            .map(mod => ({ cmd: true, id: mod.key, code: mod.code, title: mod.label, subtitle: mod.hint, fill: ">" + mod.key + " " }));
     }
+
+    // rows whose title starts with (or contains) the argument; all of them when empty
+    function pick(list, arg) {
+        const a = arg.toLowerCase();
+        if (!a)
+            return list;
+        const starts = list.filter(r => r.title.toLowerCase().startsWith(a));
+        return starts.length ? starts : list.filter(r => r.title.toLowerCase().includes(a));
+    }
+
+    // ---- helpers for the event module ----
 
     // "18:30", "9:05", "9h", "9am", "9:30pm" → "HH:mm"; null if not a time
     function timeOf(token) {
@@ -46,7 +67,7 @@ Singleton {
             return null;
         return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0");
     }
-    // an event: "tomorrow 9:00 Dentist", "Call mom 18:30" → { day, time, text }
+    // "tomorrow 9:00 Dentist", "Call mom 18:30" → { day, time, text }
     function eventOf(text) {
         let day = 0, time = "";
         const words = [];
@@ -63,179 +84,148 @@ Singleton {
         }
         return { day: day, time: time, text: words.join(" ") };
     }
-    function when(day, time) {
-        return (day === 1 ? "Tomorrow" : "Today") + (time ? " at " + time : "");
+
+    // a level module's rows: a typed level (40, +10, -5), else up / down / mute
+    function levelRows(arg, now, set, extra, code) {
+        const to = /^[+-]?\d+$/.test(arg) ? ShellState.levelOf(now, arg) : null;
+        if (to !== null) {
+            const v = Math.max(0, Math.min(100, to));
+            return [{ code: code, title: "Set to " + v + "%", subtitle: "Now " + now + "%", run: () => set(v) }];
+        }
+        return pick([
+            { code: 0xF0415, title: "Up", subtitle: "+5%, now " + now + "%", run: () => set(Math.min(100, now + 5)) },
+            { code: 0xF0374, title: "Down", subtitle: "−5%, now " + now + "%", run: () => set(Math.max(0, now - 5)) }
+        ].concat(extra ?? []), arg);
     }
 
-    readonly property var list: [
+    readonly property var settingsPages: [
+        ["general", "General"], ["island", "Island"], ["workspaces", "Workspaces"], ["motion", "Motion"],
+        ["notifications", "Notifications"], ["media", "Media"], ["launcher", "Launcher"],
+        ["wallpaper", "Wallpaper"], ["agents", "Agents"], ["about", "About"]
+    ]
+
+    readonly property var modules: [
+        {
+            key: "session", words: ["session", "power"], label: "Session", code: 0xF0425,
+            hint: "Lock, sleep, log out, restart, shut down", placeholder: "Lock, suspend, restart…",
+            items: a => root.pick([
+                { code: 0xF033E, title: "Lock", subtitle: "Your password lets you back in", run: () => Session.lock() },
+                { code: 0xF1104, title: "Screensaver", subtitle: "Any key or move ends it", run: () => { Session.screensaver = true; } },
+                { code: 0xF0904, title: "Suspend", subtitle: "Locks first", run: () => Session.suspend() },
+                { code: 0xF0343, title: "Log out", subtitle: "Quits niri", danger: true, run: () => Session.logout() },
+                { code: 0xF0709, title: "Restart", subtitle: "Unsaved work is lost", danger: true, run: () => Session.reboot() },
+                { code: 0xF0425, title: "Shut down", subtitle: "Unsaved work is lost", danger: true, run: () => Session.shutdown() }
+            ], a)
+        },
         {
             key: "event", words: ["event", "remind", "reminder"], label: "Event", code: 0xF00ED,
-            arg: true, hint: "Add a reminder",
-            placeholder: "What, and when (18:30, tomorrow 9am)",
-            examples: ["Call mom 18:30", "tomorrow 9am Dentist", "Water the plants"],
-            preview: t => {
-                const e = eventOf(t);
-                return e.text ? { title: e.text, detail: when(e.day, e.time) + (e.time ? " · notifies" : "") } : null;
-            },
-            run: t => {
-                const e = eventOf(t);
+            hint: "Add a reminder", placeholder: "What, and when (18:30, tomorrow 9am)",
+            items: a => {
+                const e = root.eventOf(a);
                 if (!e.text)
-                    return false;
-                const d = new Date();
-                d.setDate(d.getDate() + e.day);
-                Reminders.add(d, e.text, e.time);
-                return true;
+                    return [];
+                return [{
+                    code: 0xF00ED, title: "Add “" + e.text + "”",
+                    subtitle: (e.day === 1 ? "Tomorrow" : "Today") + (e.time ? " at " + e.time + " · notifies" : ""),
+                    run: () => {
+                        const d = new Date();
+                        d.setDate(d.getDate() + e.day);
+                        Reminders.add(d, e.text, e.time);
+                    }
+                }];
             }
         },
         {
             key: "timer", words: ["timer", "countdown"], label: "Timer", code: 0xF051F,
-            arg: true, hint: "Start a countdown",
-            placeholder: "How long (5m, 90s, 1:30, 1h)",
-            examples: ["5m", "90s", "1:30", "1h"],
-            preview: t => {
-                const ms = ShellState.durationOf(t.trim());
-                return ms > 0 ? { title: Timers.format(ms, false), detail: "Start a timer" } : null;
-            },
-            run: t => {
-                const ms = ShellState.durationOf(t.trim());
-                if (ms <= 0)
-                    return false;
-                Timers.setMs(ms);
-                Timers.toggle();
-                return true;
+            hint: "Start a countdown", placeholder: "How long (5m, 90s, 1:30, 1h)",
+            items: a => {
+                const ms = a ? ShellState.durationOf(a) : -1;
+                if (ms > 0)
+                    return [{ code: 0xF051F, title: "Start " + Timers.format(ms, false), subtitle: "A countdown", run: () => { Timers.setMs(ms); Timers.toggle(); } }];
+                const active = Timers.running || (Timers.left > 0 && Timers.left < Timers.duration);
+                return root.pick((active ? [
+                    { code: Timers.running ? 0xF03E4 : 0xF040A, title: Timers.running ? "Pause" : "Resume", subtitle: Timers.format(Timers.remaining, false) + " left", run: () => Timers.toggle() },
+                    { code: 0xF0450, title: "Reset", subtitle: "Back to " + Timers.format(Timers.duration, false), run: () => Timers.reset() }
+                ] : []).concat([1, 5, 10, 25].map(m => ({ code: 0xF051F, title: m + " min", subtitle: "Start a countdown", run: () => { Timers.setMinutes(m); Timers.toggle(); } }))), a);
             }
         },
         {
-            key: "pomodoro", words: ["pomodoro"], label: "Pomodoro", code: 0xF13AB,
-            arg: false, hint: "",
-            preview: t => Timers.pomodoro
-                ? { title: "Stop the pomodoro", detail: Timers.phaseLabel + " · " + Timers.format(Timers.remaining, false) + " left" }
-                : { title: "Start a pomodoro", detail: Settings.pomoFocus + " min focus, then a " + Settings.pomoShort + " min break" },
-            run: t => {
-                Timers.pomodoro ? Timers.pomodoroStop() : Timers.pomodoroStart();
-                return true;
-            }
+            key: "pomodoro", words: ["pomodoro", "pomo"], label: "Pomodoro", code: 0xF13AB,
+            hint: Timers.pomodoro ? Timers.phaseLabel + " · " + Timers.format(Timers.remaining, false) + " left" : "Focus and breaks, on a timer",
+            placeholder: "Start, stop, skip",
+            items: a => root.pick(Timers.pomodoro ? [
+                { code: 0xF04AD, title: "Skip", subtitle: "On to the next phase", run: () => Timers.pomodoroSkip() },
+                { code: 0xF04DB, title: "Stop", subtitle: Timers.phaseLabel + " · " + Timers.format(Timers.remaining, false) + " left", run: () => Timers.pomodoroStop() }
+            ] : [
+                { code: 0xF040A, title: "Start", subtitle: Settings.pomoFocus + " min focus, then a " + Settings.pomoShort + " min break", run: () => Timers.pomodoroStart() }
+            ], a)
         },
         {
             key: "web", words: ["web", "google", "g", "search"], label: "Google", code: 0xF02AD,
-            arg: true, hint: "Search the Web",
-            placeholder: "Search the Web",
-            examples: [],
-            preview: t => t.trim() ? { title: t.trim(), detail: "Search Google in your browser" } : null,
-            run: t => {
-                if (!t.trim())
-                    return false;
-                Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(t.trim())]);
-                return true;
-            }
+            hint: "Search the Web", placeholder: "Search the Web",
+            items: a => a ? [{
+                code: 0xF02AD, title: "Search for “" + a + "”", subtitle: "Google, in your browser",
+                run: () => Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(a)])
+            }] : []
         },
         {
             key: "volume", words: ["volume", "vol"], label: "Volume", code: 0xF057E,
-            arg: true, hint: "Set the volume",
-            placeholder: "0–100, up, down, +10, mute",
-            examples: ["40", "up", "+10", "mute"],
-            preview: t => {
-                const a = t.trim(), now = Math.round(Audio.volume * 100);
-                if (a === "mute")
-                    return { title: Audio.muted ? "Unmute" : "Mute", detail: "Now " + now + "%" };
-                const to = ShellState.levelOf(now, a);
-                return to === null ? null : { title: Math.max(0, Math.min(100, to)) + "%", detail: "Volume, now " + (Audio.muted ? "muted" : now + "%") };
-            },
-            run: t => {
-                const a = t.trim();
-                if (a === "mute") {
-                    Audio.toggleMute();
-                    return true;
-                }
-                const to = ShellState.levelOf(Math.round(Audio.volume * 100), a);
-                if (to === null)
-                    return false;
-                Audio.setVolume(Math.max(0, Math.min(100, to)) / 100);
-                return true;
-            }
+            hint: "Now " + (Audio.muted ? "muted" : Math.round(Audio.volume * 100) + "%"), placeholder: "Up, down, mute, or a level (40, +10)",
+            items: a => root.levelRows(a, Math.round(Audio.volume * 100), v => Audio.setVolume(v / 100), [
+                { code: Audio.muted ? 0xF057E : 0xF075F, title: Audio.muted ? "Unmute" : "Mute", subtitle: "The output", run: () => Audio.toggleMute() }
+            ], 0xF057E)
         },
         {
             key: "brightness", words: ["brightness", "bright"], label: "Brightness", code: 0xF00DF,
-            arg: true, hint: "The focused monitor's brightness",
-            placeholder: "0–100, up, down, +10",
-            examples: ["60", "up", "-10"],
-            preview: t => {
-                const a = t.trim();
-                const title = a === "up" ? "+5%" : a === "down" ? "−5%" : /^[+-]?\d+$/.test(a) ? a.replace("-", "−") + "%" : "";
-                return title ? { title: title, detail: "Brightness on " + ShellState.focusedOutput() } : null;
-            },
-            run: t => {
-                Brightness.change(ShellState.focusedOutput(), t.trim());
-                return true;
+            hint: "The focused monitor's", placeholder: "Up, down, or a level (60, -10)",
+            items: a => {
+                const out = ShellState.focusedOutput();
+                if (/^[+-]?\d+$/.test(a))
+                    return [{ code: 0xF00DF, title: (/^\d+$/.test(a) ? "Set to " + a : a.replace("-", "−")) + "%", subtitle: "On " + out, run: () => Brightness.change(out, a) }];
+                return root.pick([
+                    { code: 0xF0415, title: "Up", subtitle: "+5% on " + out, run: () => Brightness.change(out, "up") },
+                    { code: 0xF0374, title: "Down", subtitle: "−5% on " + out, run: () => Brightness.change(out, "down") }
+                ], a);
             }
         },
         {
             key: "wallpaper", words: ["wallpaper", "wall"], label: "Wallpaper", code: 0xF02E9,
-            arg: true, hint: "Change the wallpaper",
-            placeholder: "next, prev, random, or part of a name",
-            examples: ["next", "random", "sunset"],
-            preview: t => {
-                const a = t.trim().toLowerCase();
-                if (a === "next" || a === "prev" || a === "random")
-                    return { title: a[0].toUpperCase() + a.slice(1), detail: "A picture from " + Wallpapers.directory.replace(Quickshell.env("HOME"), "~") };
-                const p = Wallpapers.match(a);
-                return p ? { title: p.split("/").pop(), detail: "Set it as the wallpaper" } : null;
-            },
-            run: t => {
-                const a = t.trim().toLowerCase();
-                if (a === "next" || a === "prev" || a === "random")
-                    return Wallpapers.step(a === "next" ? 1 : a === "prev" ? -1 : 0) !== "";
-                const p = Wallpapers.match(a);
-                if (p)
-                    Wallpapers.set(p);
-                return p !== "";
-            }
-        },
-        // ---- no argument: run from the suggestion card ----
-        {
-            key: "lock", words: ["lock"], label: "Lock", code: 0xF033E, arg: false,
-            preview: t => ({ title: "Lock the screen", detail: "Your password lets you back in" }),
-            run: t => { Session.lock(); return true; }
+            hint: "Change it, or pick one", placeholder: "Next, random, or part of a name",
+            items: a => root.pick([
+                { code: 0xF0142, title: "Next", subtitle: "The next picture in the folder", run: () => Wallpapers.step(1) !== "" },
+                { code: 0xF0141, title: "Previous", subtitle: "The one before", run: () => Wallpapers.step(-1) !== "" },
+                { code: 0xF049D, title: "Random", subtitle: "Any picture from the folder", run: () => Wallpapers.step(0) !== "" }
+            ], a).concat(Wallpapers.pictures(a).slice(0, 40).map(p => ({
+                code: 0xF02E9, title: p.name, subtitle: p.path === Wallpapers.current ? "Current" : "", run: () => Wallpapers.set(p.path)
+            })))
         },
         {
-            key: "screensaver", words: ["screensaver"], label: "Screensaver", code: 0xF1104, arg: false,
-            preview: t => ({ title: "Start the screensaver", detail: "Any key or move ends it" }),
-            run: t => { Session.screensaver = true; return true; }
+            key: "theme", words: ["theme", "colors"], label: "Theme", code: 0xF03D8,
+            hint: "Now " + (Appearance.theme === "tracing" ? "Tracing" : "Matugen"), placeholder: "Tracing or Matugen",
+            items: a => root.pick([
+                { code: 0xF03D8, title: "Tracing", subtitle: Appearance.theme === "tracing" ? "Current" : "Black and monochrome", run: () => { Appearance.theme = "tracing"; } },
+                { code: 0xF03D8, title: "Matugen", subtitle: Appearance.theme === "matugen" ? "Current" : "A palette from your wallpaper", run: () => { Appearance.theme = "matugen"; } }
+            ], a)
         },
         {
-            key: "suspend", words: ["suspend", "sleep"], label: "Suspend", code: 0xF0904, arg: false,
-            preview: t => ({ title: "Suspend", detail: "Locks first" }),
-            run: t => { Session.suspend(); return true; }
+            key: "focus", words: ["focus", "dnd"], label: "Focus", code: 0xF05DD,
+            hint: ShellState.focus ? "On: no pop-ups, pills away" : "Off", placeholder: "On or off",
+            items: a => root.pick([
+                { code: 0xF05DD, title: "On", subtitle: ShellState.focus ? "Current" : "No pop-ups, pills away", run: () => { ShellState.focus = true; } },
+                { code: 0xF05DD, title: "Off", subtitle: !ShellState.focus ? "Current" : "Back to normal", run: () => { ShellState.focus = false; } }
+            ], a)
         },
         {
-            key: "logout", words: ["logout", "log-out"], label: "Log out", code: 0xF0343, arg: false, danger: true,
-            preview: t => ({ title: "Log out", detail: "Quits niri: unsaved work is lost" }),
-            run: t => { Session.logout(); return true; }
-        },
-        {
-            key: "reboot", words: ["reboot", "restart"], label: "Restart", code: 0xF0709, arg: false, danger: true,
-            preview: t => ({ title: "Restart the computer", detail: "Unsaved work is lost" }),
-            run: t => { Session.reboot(); return true; }
-        },
-        {
-            key: "shutdown", words: ["shutdown", "poweroff", "shut-down"], label: "Shut down", code: 0xF0425, arg: false, danger: true,
-            preview: t => ({ title: "Shut down the computer", detail: "Unsaved work is lost" }),
-            run: t => { Session.shutdown(); return true; }
-        },
-        {
-            key: "focus", words: ["focus", "dnd"], label: "Focus", code: 0xF05DD, arg: false,
-            preview: t => ({ title: ShellState.focus ? "Turn focus mode off" : "Turn focus mode on", detail: "No pop-ups, pills away" }),
-            run: t => { ShellState.focus = !ShellState.focus; return true; }
-        },
-        {
-            key: "theme", words: ["theme", "colors"], label: "Theme", code: 0xF03D8, arg: false,
-            preview: t => ({ title: Appearance.theme === "tracing" ? "Switch to Matugen colors" : "Switch to Tracing colors", detail: "Now " + (Appearance.theme === "tracing" ? "Tracing" : "Matugen") }),
-            run: t => { Appearance.theme = Appearance.theme === "tracing" ? "matugen" : "tracing"; return true; }
-        },
-        {
-            key: "settings", words: ["settings", "preferences"], label: "Settings", code: 0xF0493, arg: false, opens: true,
-            preview: t => ({ title: "Open the settings", detail: "Pulsar's settings app" }),
-            run: t => { ShellState.open(ShellState.focusedOutput(), "settings"); return true; }
+            key: "settings", words: ["settings", "preferences"], label: "Settings", code: 0xF0493,
+            hint: "Open a settings page", placeholder: "Which page",
+            items: a => root.pick(root.settingsPages.map(p => ({
+                code: 0xF0493, title: p[1], subtitle: "Settings", stay: true,
+                run: () => {
+                    ShellState.settingsPage = ""; // (so asking for the same page again still lands)
+                    ShellState.settingsPage = p[0];
+                    ShellState.open(ShellState.focusedOutput(), "settings");
+                }
+            })), a)
         }
     ]
 }

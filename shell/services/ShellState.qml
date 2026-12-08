@@ -143,6 +143,8 @@ Singleton {
     }
     // the search `pulsar call launcher <text>` opens the launcher with
     property string launcherQuery: ""
+    // the settings page to open on (the launcher's ">settings" rows); the settings app takes it
+    property string settingsPage: ""
     readonly property var commands: ({
             launcher: "toggle the app launcher; with text, open it searching for it",
             dashboard: "toggle the control center",

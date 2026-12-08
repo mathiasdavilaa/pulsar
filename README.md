@@ -141,19 +141,19 @@ Right-click an app to **rename** it (the new name is an alias that only exists i
 
 It is also a **calculator**: type a sum (`12*(3+4)`, `200*15%`, `2^10`, `sqrt(2)`, `5!`, `2pi`…) and its answer shows above the apps, selected; Enter copies it and closes the launcher, ↓ goes down to the apps. It knows + − × ÷ ^ %, parentheses, `pi`, `e`, factorials and the usual functions (`sqrt`, `sin`, `cos`, `tan`, `ln`, `log`, `abs`, `round`…). App names never turn into answers. It can be turned off in Settings → Launcher.
 
-And it runs **commands**. Type a command's word and a space and it becomes a chip in the search bar; what you type next is its argument, the card above shows what Enter will do, and Backspace on an empty field (or Esc) takes the chip away. Commands without an argument run from their card.
+And it runs **commands**, behind `>`. Type `>` and the list shows the modules; keep typing to narrow them (`>vo`), and Enter (or Tab) opens one: the field reads `>volume ` and the list becomes its subcommands, narrowed by what you type next (or given an argument). Enter runs one; the dangerous ones ask for a second Enter. Esc goes back a step (a module → the modules → the apps).
 
-| Type | Does |
+| Module | Subcommands |
 |---|---|
-| `event` (`remind`) | a reminder: `Call mom 18:30`, `tomorrow 9am Dentist` (a time makes it notify) |
-| `timer` | a countdown: `5m`, `90s`, `1:30`, `1h` |
-| `pomodoro` | start (or stop) a pomodoro |
-| `web`, `google`, `g` | search Google in your browser |
-| `volume`, `brightness` | `40`, `up`, `-10`, `mute` |
-| `wallpaper` | `next`, `prev`, `random`, or part of a picture's name |
-| `lock`, `screensaver`, `suspend` | right away |
-| `logout`, `reboot`, `shutdown` | after a second Enter |
-| `focus`, `theme`, `settings` | toggle focus mode, switch the colors, open the settings |
+| `>session` | Lock, Screensaver, Suspend, Log out, Restart, Shut down |
+| `>event` | type what and when: `>event tomorrow 9am Dentist`, `>event Call mom 18:30` |
+| `>timer` | 1, 5, 10, 25 min, or type a length (`5m`, `90s`, `1:30`); Pause / Reset while one runs |
+| `>pomodoro` | Start, or Skip / Stop while one runs |
+| `>web` (`>google`, `>g`) | type a search: it opens in your browser |
+| `>volume`, `>brightness` | Up, Down, Mute, or a level (`40`, `+10`) |
+| `>wallpaper` | Next, Previous, Random, and every picture in the folder (type part of a name) |
+| `>theme`, `>focus` | Tracing / Matugen; On / Off |
+| `>settings` | every settings page: it opens the settings app there |
 
 ### Pills
 
