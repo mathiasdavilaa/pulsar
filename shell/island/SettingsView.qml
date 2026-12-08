@@ -197,15 +197,6 @@ Item {
                             onToggled: Settings.systemColors = !Settings.systemColors
                         }
                     }
-                    SRow {
-                        title: "Sliders"
-                        hint: "Volume, the mixer and the battery gauges (trying new looks)"
-                        Segmented {
-                            current: Settings.sliderStyle
-                            model: [{ key: "pill", label: "Pill" }, { key: "block", label: "Block" }, { key: "wave", label: "Wave" }, { key: "dots", label: "Dots" }]
-                            onPicked: k => Settings.sliderStyle = k
-                        }
-                    }
                     SRow { soon: true; title: "Accent color"; hint: "A hue for lit things, over Tracing's monochrome" }
                     SRow { soon: true; title: "Font and size"; hint: "The interface font and its scale" }
                 }
@@ -569,6 +560,59 @@ Item {
                         }
                     }
                     SRow { soon: true; title: "Preferred player"; hint: "Which one the pill follows when several play" }
+                }
+                // ---- Spotify: the user's own Spotify app, then one sign-in ----
+                Group {
+                    title: "Spotify"
+                    // signed in: who, and the plan (Premium found out on its own)
+                    SRow {
+                        visible: Spotify.connected
+                        title: Spotify.profile?.name ?? ""
+                        hint: (Spotify.premium ? "Premium" : "Free") + " account" + (Spotify.premium ? " · playlists and the queue can play from Pulsar" : " · Spotify lets only Premium start music from other apps")
+                        PillButton {
+                            label: "Sign out"
+                            onClicked: Spotify.signOut()
+                        }
+                    }
+                    // not signed in: the steps, for a first time
+                    SRow {
+                        visible: !Spotify.connected
+                        title: "1 · Make your Spotify app"
+                        hint: "Create app on Spotify's dashboard (free); pick Web API"
+                        PillButton {
+                            label: "Open dashboard"
+                            onClicked: Spotify.openDashboard()
+                        }
+                    }
+                    SRow {
+                        visible: !Spotify.connected
+                        title: "2 · Its Redirect URI"
+                        hint: Spotify.redirectUri
+                        PillButton {
+                            label: "Copy"
+                            onClicked: Spotify.copyRedirect()
+                        }
+                    }
+                    SRow {
+                        visible: !Spotify.connected
+                        title: "3 · Its Client ID"
+                        hint: "On the app's page, at the top"
+                        Field {
+                            width: 230
+                            text: Settings.spotifyClientId
+                            placeholder: "Paste it here"
+                            onCommitted: t => Settings.spotifyClientId = t
+                        }
+                    }
+                    SRow {
+                        visible: !Spotify.connected
+                        title: Spotify.signingIn ? "Waiting for your browser…" : "4 · Sign in"
+                        hint: Spotify.error !== "" ? Spotify.error : Spotify.signingIn ? "Allow Pulsar on the Spotify page that opened" : "Your account, its picture and Premium are found on their own"
+                        PillButton {
+                            label: Spotify.signingIn ? "Cancel" : "Sign in"
+                            onClicked: Spotify.signingIn ? Spotify.cancelSignIn() : Spotify.signIn()
+                        }
+                    }
                 }
                 Group {
                     title: "The media panel"

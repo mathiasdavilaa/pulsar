@@ -141,19 +141,19 @@ Right-click an app to **rename** it (the new name is an alias that only exists i
 
 It is also a **calculator**: type a sum (`12*(3+4)`, `200*15%`, `2^10`, `sqrt(2)`, `5!`, `2pi`…) and its answer shows above the apps, selected; Enter copies it and closes the launcher, ↓ goes down to the apps. It knows + − × ÷ ^ %, parentheses, `pi`, `e`, factorials and the usual functions (`sqrt`, `sin`, `cos`, `tan`, `ln`, `log`, `abs`, `round`…). App names never turn into answers. It can be turned off in Settings → Launcher.
 
-And it runs **commands**, behind `>`. Type `>` and the list shows the modules; keep typing to narrow them (`>vo`), and Enter (or Tab) opens one: the field reads `>volume ` and the list becomes its subcommands, narrowed by what you type next (or given an argument). Enter runs one; the dangerous ones ask for a second Enter. Esc goes back a step (a module → the modules → the apps).
+And it runs **commands**, behind `/`. Type `/` and the list shows the modules; keep typing to narrow them (`/vo`), and Enter (or Tab) opens one: the field reads `/volume ` and the list becomes its subcommands, narrowed by what you type next (or given an argument). Enter runs one; the dangerous ones ask for a second Enter. Esc goes back a step (a module → the modules → the apps).
 
 | Module | Subcommands |
 |---|---|
-| `>session` | Lock, Screensaver, Suspend, Log out, Restart, Shut down |
-| `>event` | type what and when: `>event tomorrow 9am Dentist`, `>event Call mom 18:30` |
-| `>timer` | 1, 5, 10, 25 min, or type a length (`5m`, `90s`, `1:30`); Pause / Reset while one runs |
-| `>pomodoro` | Start, or Skip / Stop while one runs |
-| `>web` (`>google`, `>g`) | type a search: it opens in your browser |
-| `>volume`, `>brightness` | Up, Down, Mute, or a level (`40`, `+10`) |
-| `>wallpaper` | Next, Previous, Random, and every picture in the folder (type part of a name) |
-| `>theme`, `>focus` | Tracing / Matugen; On / Off |
-| `>settings` | every settings page: it opens the settings app there |
+| `/session` | Lock, Screensaver, Suspend, Log out, Restart, Shut down |
+| `/event` | type what and when: `/event tomorrow 9am Dentist`, `/event Call mom 18:30` |
+| `/timer` | 1, 5, 10, 25 min, or type a length (`5m`, `90s`, `1:30`); Pause / Reset while one runs |
+| `/pomodoro` | Start, or Skip / Stop while one runs |
+| `/web` (`/google`, `/g`) | type a search: it opens in your browser |
+| `/volume`, `/brightness` | Up, Down, Mute, or a level (`40`, `+10`) |
+| `/wallpaper` | Next, Previous, Random, and every picture in the folder (type part of a name) |
+| `/theme`, `/focus` | Tracing / Matugen; On / Off |
+| `/settings` | every settings page: it opens the settings app there |
 
 ### Pills
 
@@ -168,6 +168,17 @@ Pills slide out of the notch for what's going on right now. All of them share on
 Every panel, including what a pill opens, stays open until you click outside it or press Esc, even if the pointer wanders off.
 
 At most **two** pills show at a time (one to three in the settings). When there are more, the more important ones win: Pulsar weighs what each is doing (in use, waiting on you, time running out, playing or paused, something that just happened) plus your own Low/Normal/High per pill in Settings → Island. An agent waiting for your permission beats music that is paused; a timer's last minute rises. `pulsar call pills` shows the ranking and why.
+
+### Spotify
+
+Pulsar can connect to your Spotify account (Settings → Media → Spotify). Spotify only lets an app reach your account through an app *you* register, so the first time takes about two minutes:
+
+1. **Open dashboard** and create an app on Spotify's developer dashboard (free). Pick *Web API*.
+2. Paste the **Redirect URI** Pulsar shows (`http://127.0.0.1:8974/callback`; **Copy** puts it on the clipboard) into the app's settings.
+3. Copy the app's **Client ID** (at the top of its page) into Pulsar.
+4. **Sign in**: your browser opens Spotify's page; allow Pulsar and you're done. Your name, picture and whether the account is Premium are found on their own.
+
+The sign-in uses PKCE, the way meant for apps on your own computer: no client secret, and the tokens stay in Pulsar's state folder (`spotify.json`, readable only by you), renewed on their own. **Sign out** forgets them. Playing things from Pulsar (a playlist, the queue) needs Premium: Spotify allows that only to Premium accounts.
 
 ### Notifications
 
@@ -210,7 +221,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 
 | Page | What you can change |
 |---|---|
-| General | the colors (Tracing, or Matugen: a palette from your wallpaper), the sliders' look (Pill, Block, Wave or Dots), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
+| General | the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
 | Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
@@ -306,7 +317,7 @@ How the connection works:
 ## Privacy and what is stored
 
 - **Your Claude login.** Pulsar sees whether you're signed in by the credentials file's *name* only. It reads your login only after you say yes to the one-time question in the notch, and only to ask Anthropic for your usage; the token is never logged or written anywhere. Without that yes, the usage still comes from Claude Code's own status line, which needs no login.
-- **What Pulsar keeps** (under `~/.local/state/quickshell/by-shell/pulsar/`): your settings, wallpaper choice, timers, reminders, launcher counts, aliases and hidden apps, notifications, focus mode, and your agent choices.
+- **What Pulsar keeps** (under `~/.local/state/quickshell/by-shell/pulsar/`): your settings, wallpaper choice, timers, reminders, launcher counts, aliases and hidden apps, notifications, focus mode, and your agent choices, and your Spotify sign-in.
 - **Temporary state** (under `$XDG_RUNTIME_DIR/shell-agents/`, gone after a reboot): which agent sessions are working, their task lists, and pending permission requests.
 
 ## Troubleshooting

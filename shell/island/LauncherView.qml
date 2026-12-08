@@ -21,10 +21,10 @@ Item {
     readonly property int rowH: 44
     readonly property int rows: 8
     readonly property alias field: search
-    // ---- commands (services/Commands.qml), behind ">": the list holds their rows ----
-    // ">" lists the modules; Enter on one fills in ">volume " and the list becomes its
+    // ---- commands (services/Commands.qml), behind "/": the list holds their rows ----
+    // "/" lists the modules; Enter on one fills in "/volume " and the list becomes its
     // subcommands; Enter on one of those runs it (a dangerous one asks twice).
-    readonly property bool commanding: search.text.startsWith(">")
+    readonly property bool commanding: search.text.startsWith("/")
     readonly property var module: commanding ? Commands.moduleOf(search.text) : null
     property var results: commanding ? Commands.rows(search.text) : Launcher.search(search.text)
     property string armed: "" // the dangerous row waiting for its second Enter (its id)
@@ -297,7 +297,7 @@ Item {
                 case Qt.Key_Escape:
                     // a step back at a time: a module → the modules → the apps → closed
                     if (root.module)
-                        search.text = ">";
+                        search.text = "/";
                     else if (root.commanding)
                         search.text = "";
                     else
@@ -312,22 +312,22 @@ Item {
             StyledText {
                 visible: search.text === ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Search apps, or > for commands"
+                text: "Search apps, or / for commands"
                 color: Appearance.m3.outline
                 font.pixelSize: 15
             }
             // inside a module with nothing typed yet: what it takes, after the cursor
             StyledText {
-                visible: root.module !== null && /^>\S+\s+$/.test(search.text)
+                visible: root.module !== null && /^\/\S+\s+$/.test(search.text)
                 x: search.contentWidth + 2
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.module?.placeholder ?? ""
                 color: Appearance.m3.outline
                 font.pixelSize: 15
             }
-            // the modules list with nothing after ">": say so
+            // the modules list with nothing after "/": say so
             StyledText {
-                visible: search.text === ">"
+                visible: search.text === "/"
                 x: search.contentWidth + 4
                 anchors.verticalCenter: parent.verticalCenter
                 text: "a module, or pick one below"
@@ -623,7 +623,7 @@ Item {
             readonly property var entry: root.results[index] ?? null
             readonly property bool folding: root.leaving !== null && entry !== null && entry.id === root.leaving.id
             readonly property bool current: ListView.isCurrentItem && !root.answerLit
-            readonly property bool isCmd: entry?.cmd === true // a command row (">"), not an app
+            readonly property bool isCmd: entry?.cmd === true // a command row ("/"), not an app
             readonly property bool armedRow: isCmd && root.armed !== "" && root.armed === entry.id
             readonly property color fg: armedRow ? Appearance.m3.errorFg : Appearance.m3.primaryFg
 

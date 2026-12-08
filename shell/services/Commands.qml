@@ -4,8 +4,8 @@ import QtQuick
 import Quickshell
 import qs.config
 
-// The launcher's commands, behind ">" (after dux-shell and caelestia): ">" lists the
-// modules, ">vo" narrows them; Enter on one fills in ">volume " and the list becomes
+// The launcher's commands, behind "/" (after dux-shell and caelestia): "/" lists the
+// modules, "/vo" narrows them; Enter on one fills in "/volume " and the list becomes
 // its subcommands, narrowed (or given an argument) by what follows; Enter on one runs
 // it. Backspace over the space goes back to the modules.
 //
@@ -19,9 +19,9 @@ Singleton {
 
     // ---- what the launcher asks ----
 
-    // the module the text is inside (">volume …"), or null
+    // the module the text is inside ("/volume …"), or null
     function moduleOf(text) {
-        const m = String(text).match(/^>(\S+)\s/);
+        const m = String(text).match(/^\/(\S+)\s/);
         return m ? find(m[1]) : null;
     }
     function find(word) {
@@ -38,7 +38,7 @@ Singleton {
         const t = q.trim().toLowerCase();
         return modules
             .filter(mod => !t || mod.words.some(w => w.startsWith(t)) || mod.label.toLowerCase().startsWith(t))
-            .map(mod => ({ cmd: true, id: mod.key, code: mod.code, title: mod.label, subtitle: mod.hint, fill: ">" + mod.key + " " }));
+            .map(mod => ({ cmd: true, id: mod.key, code: mod.code, title: mod.label, subtitle: mod.hint, fill: "/" + mod.key + " " }));
     }
 
     // rows whose title starts with (or contains) the argument; all of them when empty

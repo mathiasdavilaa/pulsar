@@ -7,7 +7,7 @@ import qs.components
 import qs.services
 
 // The island expanded (the control center), drawn with Zenith's shapes:
-//  left   — a thick volume slider (› opens the sound panel), tonal tiles (network,
+//  left   — the volume slider (› opens the sound panel), tonal tiles (network,
 //           bluetooth, focus, batteries) and a media tile
 //  middle — a date card with an analog "cookie" clock (opens the clock panel)
 //  right  — the month calendar (opens the reminders)
@@ -35,67 +35,18 @@ Item {
         width: root.leftW
         spacing: 8
 
-        // ---- volume: a thick pill slider with a split handle ----
-        MouseArea {
+        // ---- volume: the shell's slider, a round button beside it opens the sound panel ----
+        PillSlider {
             id: slider
             width: parent.width - 48 // room for the sound panel button
             height: 40
             enabled: Audio.ready
-            cursorShape: Qt.PointingHandCursor
-            readonly property real value: Audio.muted ? 0 : Audio.volume
-            readonly property real fillW: height + (width - height - 10) * value
+            value: Audio.muted ? 0 : Audio.volume
+            dim: Audio.muted
+            code: Audio.icon
+            label: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+            onMoved: v => Audio.setVolume(v)
 
-            function set(x) { Audio.setVolume((x - height / 2) / (width - height - 10)); }
-            onPressed: mouse => set(mouse.x)
-            onPositionChanged: mouse => { if (pressed) set(mouse.x); }
-            onWheel: wheel => Audio.setVolume(Audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
-
-            // the rest of the track, after the handle
-            Rectangle {
-                x: slider.fillW + 10
-                width: parent.width - x
-                height: parent.height
-                radius: 12
-                color: Appearance.m3.surfaceContainerHigh
-                visible: width > 2
-            }
-            // filled part
-            Rectangle {
-                width: slider.fillW
-                height: parent.height
-                radius: 20
-                color: Appearance.m3.primary
-                Behavior on width { Anim {} }
-            }
-            // handle: a thin bar in the gap
-            Rectangle {
-                x: slider.fillW + 3
-                anchors.verticalCenter: parent.verticalCenter
-                width: 4
-                height: parent.height + 4
-                radius: 2
-                color: Appearance.m3.primary
-                Behavior on x { Anim {} }
-            }
-            Icon {
-                x: 13
-                anchors.verticalCenter: parent.verticalCenter
-                code: Audio.icon
-                font.pixelSize: 16
-                color: Appearance.m3.primaryFg
-            }
-            StyledText {
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                visible: slider.value < 0.85
-                text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
-                color: Appearance.m3.surfaceVariantFg
-                font.pixelSize: Appearance.font.small
-                font.features: { "tnum": 1 }
-            }
-
-            // a round button beside the slider opens the sound panel
             OpenButton {
                 x: parent.width + 8
                 anchors.verticalCenter: parent.verticalCenter
