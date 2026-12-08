@@ -3,29 +3,37 @@ import qs.config
 import qs.components
 import qs.services
 
-// Agents panel (opened from the peek's sparkles button; after references/agentes.png):
-// each coding agent with its plan-limit windows (5 hours, weekly, per-model
-// weekly…), every window a liquid tube filled to what's left, the % left in
-// Geist Mono and when it renews. Data from services/Agents.qml (Claude's own login).
+// Agents panel (opened from the peek's sparkles button), in the panels' look (like
+// power and sound): the header with the tightest plan limit as its figure; the
+// sessions at work as pill rows (the project, what it's doing, the turn's clock; a
+// click takes you to its terminal), a request waiting on you lit on top, the last
+// turn that ended under them; the plan limits as pill gauges (what's left, and when
+// it renews). Account states (install, sign in, plan usage off) as a row with its
+// action. Data from services/Agents.qml.
 Item {
     id: root
 
     required property string output
 
-    readonly property int cellW: 150
+    readonly property int gap: 8
+    readonly property var usage: Agents.list.length ? Agents.list[0].windows : []
+    readonly property var tightest: usage.length ? usage.reduce((a, w) => w.left < a.left ? w : a, usage[0]) : null
+    // sessions show whenever there is one, signed in or not
+    readonly property bool hasSessions: Agents.signedIn || Agents.active.length > 0 || Agents.pending.length > 0 || Agents.finished !== null
 
-    implicitWidth: Math.max(420, Agents.list.reduce((w, a) => Math.max(w, a.windows.length * (cellW + 12) - 12), 0))
+    implicitWidth: 470
     implicitHeight: col.implicitHeight
 
     onVisibleChanged: if (visible) {
         Agents.now = Date.now();
+        Agents.tick = Date.now();
         Agents.refresh();
     }
 
     Column {
         id: col
         width: parent.width
-        spacing: 14
+        spacing: 12
 
         PanelHeader {
             width: parent.width
@@ -33,219 +41,169 @@ Item {
             output: root.output
             code: 0xF0674 // sparkles
             title: "Agents"
-            subtitle: Agents.ready ? (Agents.stale ? "Showing the last numbers" : "Plan limits") : "Waiting for data"
+            subtitle: Agents.pending.length > 0 ? "Needs you"
+                : Agents.active.length > 1 ? Agents.active.length + " at work"
+                : Agents.working ? "At work"
+                : !Agents.signedIn ? "Not connected" : "Resting"
+
+            // the tightest limit, as the panel's figure
+            StyledText {
+                visible: root.tightest !== null
+                text: root.tightest ? Math.round(root.tightest.left) + "%" : ""
+                font.family: Appearance.font.mono
+                font.pixelSize: 32
+                font.weight: Font.DemiBold
+                color: root.tightest && root.tightest.left < 15 ? Appearance.m3.error : Appearance.m3.surfaceFg
+            }
         }
 
-        Rule { width: parent.width }
+        // ================= sessions =================
+        Caps {
+            visible: root.hasSessions
+            text: "Sessions"
+        }
+        Column {
+            visible: root.hasSessions
+            width: parent.width
+            spacing: root.gap
 
+            // a request waiting on you: lit, on top; a click opens it
+            PillRow {
+                visible: Agents.pending.length > 0
+                current: true
+                code: 0xF0026 // alert
+                title: "Needs you"
+                subtitle: Agents.pending.length ? Agents.action(Agents.pending[0]) + " · " + (Agents.summary(Agents.pending[0]) || Agents.project(Agents.pending[0].cwd)) : ""
+                onClicked: ShellState.open(root.output, "approval")
+                TextPill {
+                    anchors.verticalCenter: parent.verticalCenter
+                    lit: true
+                    text: "Review"
+                    onClicked: ShellState.open(root.output, "approval")
+                }
+            }
+
+            // each session at work, newest first
+            Repeater {
+                model: Agents.active
+                delegate: PillRow {
+                    id: sess
+                    required property var modelData
+                    title: Agents.project(modelData.cwd) || "Claude"
+                    subtitle: modelData.activity || "Working"
+                    // its terminal, when the shell can tell which window it is
+                    readonly property bool reachable: Agents.windowOf(modelData.pids) !== null
+                    onClicked: if (Agents.goTo(modelData.pids)) ShellState.collapse()
+                    iconItem: AgentMark {
+                        anchors.centerIn: parent
+                        width: 16
+                        height: 16
+                        color: Agents.color
+                        spinning: root.visible
+                    }
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Agents.elapsed(sess.modelData.since)
+                            font.family: Appearance.font.mono
+                            font.pixelSize: 12
+                            font.features: { "tnum": 1 }
+                            color: Appearance.m3.surfaceVariantFg
+                        }
+                        Icon {
+                            visible: sess.reachable
+                            anchors.verticalCenter: parent.verticalCenter
+                            code: 0xF0142 // chevron-right
+                            font.pixelSize: 14
+                            color: Appearance.m3.outline
+                        }
+                    }
+                }
+            }
+
+            // the last turn that ended
+            PillRow {
+                visible: Agents.finished !== null
+                code: Agents.finished?.error ? 0xF0026 : 0xF012C // alert / check
+                title: Agents.finished ? (Agents.finished.project || "Claude") + (Agents.finished.error ? " · stopped" : " · done") : ""
+                subtitle: Agents.finished?.text ?? ""
+                onClicked: if (Agents.finished && Agents.goTo(Agents.finished.pids)) ShellState.collapse()
+            }
+
+            // nothing at all
+            PillRow {
+                visible: Agents.active.length === 0 && Agents.pending.length === 0 && Agents.finished === null
+                dimmed: true
+                code: 0xF04B2 // sleep
+                title: "Nothing running"
+                subtitle: Agents.connected ? "The pill shows up when Claude starts working" : "Connecting to Claude Code…"
+            }
+        }
+
+        // ================= plan limits =================
+        Caps {
+            visible: root.usage.length > 0
+            text: "Plan limits"
+        }
         Repeater {
-            model: Agents.list
-            delegate: Column {
-                id: agent
+            model: root.usage
+            delegate: PillSlider {
                 required property var modelData
                 width: col.width
-                spacing: 12
-
-                // who
-                Row {
-                    spacing: 10
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 32
-                        height: 32
-                        radius: 16
-                        color: Appearance.m3.surfaceContainerHigh
-                        Icon {
-                            anchors.centerIn: parent
-                            code: agent.modelData.code
-                            font.pixelSize: 15
-                        }
-                    }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-                        StyledText {
-                            text: agent.modelData.name
-                            font.weight: Font.DemiBold
-                        }
-                        Caps {
-                            visible: text !== ""
-                            text: agent.modelData.detail
-                        }
-                    }
-                }
-
-                // its windows
-                Row {
-                    spacing: 12
-                    Repeater {
-                        model: agent.modelData.windows
-                        delegate: Item {
-                            id: win
-                            required property var modelData
-                            width: root.cellW
-                            height: tube.height
-
-                            LiquidTube {
-                                id: tube
-                                width: 40
-                                height: 96
-                                level: win.modelData.left / 100
-                                live: root.visible
-                            }
-                            Column {
-                                anchors.left: tube.right
-                                anchors.leftMargin: 12
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1
-                                Caps { text: win.modelData.label }
-                                StyledText {
-                                    text: Math.round(win.modelData.left) + "%"
-                                    font.family: Appearance.font.mono
-                                    font.pixelSize: 26
-                                    font.weight: Font.DemiBold
-                                    color: tube.low ? Appearance.m3.error : Appearance.m3.surfaceFg
-                                }
-                                StyledText {
-                                    text: "left"
-                                    font.pixelSize: Appearance.font.small
-                                    color: Appearance.m3.surfaceVariantFg
-                                }
-                                StyledText {
-                                    visible: text !== ""
-                                    topPadding: 4
-                                    text: win.modelData.note
-                                    font.family: Appearance.font.mono
-                                    font.pixelSize: 11
-                                    color: Appearance.m3.outline
-                                }
-                            }
-                        }
-                    }
-                }
+                height: 40
+                enabled: false
+                value: modelData.left / 100
+                warn: modelData.left < 15
+                code: modelData.key === "five_hour" ? 0xF0954 : 0xF00F0 // clock-fast / calendar
+                title: modelData.label
+                label: Math.round(modelData.left) + "% left" + (modelData.note ? " · " + modelData.note : "")
+            }
+        }
+        // why there are no numbers (still loading, rate-limited, plan usage off)
+        PillRow {
+            visible: Agents.signedIn && root.usage.length === 0
+            dimmed: Agents.usageAllowed
+            code: 0xF0954
+            title: !Agents.usageAllowed ? "Plan usage is off" : "Plan limits"
+            subtitle: !Agents.usageAllowed ? "Your 5-hour and weekly limits, from your login"
+                : Agents.lastError === "rate-limited" ? "Rate-limited · retrying in " + Math.max(1, Math.ceil((Agents.nextTryAt - Agents.now) / 60000)) + " min"
+                : Agents.lastError === "unauthorized" ? "The login renews next time you use Claude Code"
+                : Agents.lastError !== "" ? "Couldn't reach Anthropic · retrying soon"
+                : "Loading…"
+            TextPill {
+                visible: !Agents.usageAllowed
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Show"
+                onClicked: Agents.allowUsage()
             }
         }
 
-        Rule {
-            width: parent.width
-            visible: !Agents.signedIn || !Agents.ready // only with something below it
-        }
-
-        // ---- the account, only when something is missing: install it, or sign in.
-        // Signed in, it all connects on its own and nothing shows here (the connection
-        // status and disconnecting live in the settings app, later) ----
-        Item {
+        // ================= the account, only when something is missing =================
+        PillRow {
             visible: !Agents.signedIn
-            width: parent.width
-            height: 40
-            Rectangle {
-                id: linkBadge
+            code: 0xF0337 // link
+            title: "Claude Code"
+            subtitle: Agents.installed ? "Not signed in" : "Not installed"
+            TextPill {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 32
-                height: 32
-                radius: 16
-                color: Appearance.m3.surfaceContainerHigh
-                Icon {
-                    anchors.centerIn: parent
-                    code: 0xF0337 // link
-                    font.pixelSize: 14
-                }
-            }
-            Column {
-                anchors.left: linkBadge.right
-                anchors.leftMargin: 10
-                anchors.right: actionBtn.visible ? actionBtn.left : parent.right
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-                StyledText {
-                    text: "Claude Code"
-                    font.weight: Font.DemiBold
-                }
-                Caps {
-                    width: parent.width
-                    text: Agents.installed ? "Not signed in" : "Not installed"
-                    elide: Text.ElideRight
-                }
-            }
-            // only when something is missing: install it, or sign in
-            MouseArea {
-                id: actionBtn
-                visible: !Agents.signedIn
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: actionText.implicitWidth + 32
-                height: 34
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                lit: true
+                text: Agents.installed ? "Sign in" : "Open terminal"
                 onClicked: Agents.installed ? Agents.signIn() : Agents.openTerminal()
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: actionBtn.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary
-                }
-                StyledText {
-                    id: actionText
-                    anchors.centerIn: parent
-                    text: Agents.installed ? "Sign in" : "Open terminal"
-                    font.weight: Font.Medium
-                    color: Appearance.m3.primaryFg
-                }
             }
         }
         StyledText {
             visible: !Agents.signedIn
             width: parent.width
+            leftPadding: 4
+            rightPadding: 4
             wrapMode: Text.Wrap
             text: !Agents.installed
-                ? "Install Claude Code (on NixOS, the claude-code package), then sign in. Once you're signed in the shell connects on its own: the Working pill, permission requests in the island and your plan usage."
-                : "Sign in to your Claude account (Sign in opens Claude Code, which walks you through it). The shell then connects on its own: the Working pill, permission requests in the island and your plan usage."
+                ? "Install Claude Code (on NixOS, the claude-code package), then sign in. Once you're signed in the shell connects on its own: the pill, permission requests in the island and your plan usage."
+                : "Sign in to your Claude account (Sign in opens Claude Code, which walks you through it). The shell then connects on its own: the pill, permission requests in the island and your plan usage."
             font.pixelSize: Appearance.font.small
             color: Appearance.m3.surfaceVariantFg
-        }
-
-        // signed in, but plan usage was turned down (or is still loading)
-        Item {
-            visible: Agents.signedIn && !Agents.ready
-            width: parent.width
-            height: 34
-            StyledText {
-                anchors.left: parent.left
-                anchors.right: usageBtn.visible ? usageBtn.left : parent.right
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                text: !Agents.usageAllowed ? "Plan usage is off"
-                    : Agents.lastError === "rate-limited" ? "Anthropic is rate-limiting usage checks · retrying in " + Math.max(1, Math.ceil((Agents.nextTryAt - Agents.now) / 60000)) + " min"
-                    : Agents.lastError === "unauthorized" ? "Claude's login needs a refresh: it renews next time you use Claude Code"
-                    : Agents.lastError !== "" ? "Couldn't reach Anthropic · retrying in a few minutes"
-                    : "Loading usage…"
-                elide: Text.ElideRight
-                font.pixelSize: Appearance.font.small
-                color: Appearance.m3.surfaceVariantFg
-            }
-            MouseArea {
-                id: usageBtn
-                visible: !Agents.usageAllowed
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: usageText.implicitWidth + 32
-                height: 34
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Agents.allowUsage()
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: usageBtn.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
-                }
-                StyledText {
-                    id: usageText
-                    anchors.centerIn: parent
-                    text: "Show my plan usage"
-                    font.weight: Font.Medium
-                }
-            }
         }
     }
 }

@@ -123,7 +123,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Clock | the time with seconds, a countdown **timer** and a **stopwatch** with laps |
 | Reminders | reminders per day; give one a time and you get notified |
 | Notifications | everything still around, grouped by app in piles like a phone's: click a pile to fan it out, "Show less" to stack it again, × to clear the app; actions, dismiss, clear all |
-| Agents | your coding agent's plan usage and limits |
+| Agents | the sessions at work (the project, what it's doing, how long; click one to go to its terminal), a request waiting on you, the last turn that ended, and your plan limits as gauges |
 | Wallpaper | pick a wallpaper from a folder (videos too, when that's on); double-click the desktop to open it |
 | Session | the screensaver, the lock screen, suspend, log out, restart and shut down (the last three ask for a second click) |
 
@@ -163,7 +163,7 @@ Pills slide out of the notch for what's going on right now. All of them share on
 |---|---|
 | **Media** | the album art turning like a record, an equalizer that becomes ‖ when paused. Click it to grow it into the media panel; scroll on it to skip tracks. |
 | **Timer** | a ring with the countdown (or the stopwatch's current minute) and the time. Click it to open the clock panel. |
-| **Agent** | while Claude works: what it's doing (*Editing Island.qml*, *Running nix*). Waiting for your permission: *Needs you*. Finished: the project and its last message for a moment; click it to go back to that terminal. Otherwise a click shows the task's progress. |
+| **Agent** | while Claude works: what it's doing (*Editing Island.qml*, *Running nix*), with the turn's time at the end (and *×2* when two agents work); with a task list, a ring around the badge fills as steps get done. Waiting for your permission: *Needs you · Bash*. Finished: the project and its last message for a moment; click it to go back to that terminal. Otherwise a click shows the task's progress. |
 
 Every panel, including what a pill opens, stays open until you click outside it or press Esc, even if the pointer wanders off.
 

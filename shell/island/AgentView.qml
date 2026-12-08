@@ -7,7 +7,7 @@ import qs.services
 // the task's progress when the session keeps a task list (Claude Code's
 // TodoWrite / TaskCreate / TaskUpdate, via the PostToolUse hook): a bar and the
 // steps, done ones ticked and struck, the current one lit with what it's doing;
-// otherwise the plan usage, the agents panel's tubes.
+// otherwise the plan usage, as the agents panel's pill gauges.
 Item {
     id: root
 
@@ -171,47 +171,19 @@ Item {
             }
         }
 
-        // ================= no task list: the plan usage =================
-        Row {
-            visible: root.items.length === 0 && root.usage.length > 0
-            spacing: 12
-            Repeater {
-                model: root.usage
-                delegate: Item {
-                    id: win
-                    required property var modelData
-                    width: 150
-                    height: tube.height
-                    LiquidTube {
-                        id: tube
-                        width: 34
-                        height: 80
-                        level: win.modelData.left / 100
-                        live: root.visible
-                    }
-                    Column {
-                        anchors.left: tube.right
-                        anchors.leftMargin: 10
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
-                        Caps { text: win.modelData.label }
-                        StyledText {
-                            text: Math.round(win.modelData.left) + "%"
-                            font.family: Appearance.font.mono
-                            font.pixelSize: 22
-                            font.weight: Font.DemiBold
-                            color: tube.low ? Appearance.m3.error : Appearance.m3.surfaceFg
-                        }
-                        StyledText {
-                            visible: text !== ""
-                            text: win.modelData.note
-                            font.family: Appearance.font.mono
-                            font.pixelSize: 11
-                            color: Appearance.m3.outline
-                        }
-                    }
-                }
+        // ================= no task list: the plan usage, as the panel's pill gauges =================
+        Repeater {
+            model: root.items.length === 0 ? root.usage : []
+            delegate: PillSlider {
+                required property var modelData
+                width: col.width
+                height: 36
+                enabled: false
+                value: modelData.left / 100
+                warn: modelData.left < 15
+                code: modelData.key === "five_hour" ? 0xF0954 : 0xF00F0 // clock / calendar
+                title: modelData.label
+                label: Math.round(modelData.left) + "% left" + (modelData.note ? " · " + modelData.note : "")
             }
         }
         StyledText {

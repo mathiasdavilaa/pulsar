@@ -215,6 +215,29 @@ Singleton {
             delete t[session];
         taskLists = t;
     }
+    // the sessions at work, newest turn first: [{ id, cwd, since, pids, activity, … }]
+    readonly property var active: Object.keys(sessions).filter(id => sessions[id].working)
+        .map(id => Object.assign({ id: id }, sessions[id])).sort((a, b) => b.since - a.since)
+    // when the newest turn began (the pill's clock), 0 when none is running
+    readonly property real workingSince: active.length ? active[0].since : 0
+    // a ticking clock for "2:14", only while something runs (the pill and the panel read it)
+    property real tick: Date.now()
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.working
+        onTriggered: root.tick = Date.now()
+        onRunningChanged: root.tick = Date.now()
+    }
+    // "0:42", "12:05", "1:03:20"
+    function elapsed(since) {
+        if (!since)
+            return "";
+        const s = Math.max(0, Math.floor((tick - since) / 1000));
+        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+        const two = n => (n < 10 ? "0" : "") + n;
+        return h > 0 ? h + ":" + two(m) + ":" + two(sec) : m + ":" + two(sec);
+    }
     // what the agent is doing right now ("Editing Island.qml", from the PreToolUse hook):
     // the busiest session's latest, "" when it hasn't said
     readonly property string activity: {

@@ -574,19 +574,21 @@ Item {
                     root.hoverRow(i);
             }
         }
-        // the mouse wheel: a notch is one row, gliding on the spring (the user's wish:
-        // weighty, but one fluid motion across notches). Its steps add up (a high-resolution
-        // wheel sends fractions of a notch) and land on row boundaries.
+        // the mouse wheel: a notch is a row and a half (two notches, three rows),
+        // gliding on the spring (the user's wish: weighty, but one fluid motion across
+        // notches). Its steps add up (a high-resolution wheel sends fractions of a
+        // notch) and land on row boundaries.
         property real wheelAcc: 0
+        readonly property real notchPerRow: 80 // wheel units per row (a notch is 120): 1.5 rows a notch
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse
             onWheel: event => {
                 // (some wheels only report pixels: 120 units or ~one row of them is a notch)
                 list.wheelAcc += event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y * 120 / root.rowH;
-                const steps = Math.trunc(list.wheelAcc / 120);
+                const steps = Math.trunc(list.wheelAcc / list.notchPerRow);
                 if (steps === 0)
                     return;
-                list.wheelAcc -= steps * 120;
+                list.wheelAcc -= steps * list.notchPerRow;
                 list.scrollTo((Math.round(list.aimY / root.rowH) - steps) * root.rowH, true);
             }
         }

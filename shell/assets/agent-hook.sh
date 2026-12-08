@@ -22,9 +22,24 @@ field() {
             my $t = $d->{tool_name} // ""; my $i = $d->{tool_input} // {};
             my $base = sub { my $p = shift // ""; $p =~ s{.*/}{}; $p };
             my $cut = sub { my $s = shift // ""; $s =~ s/\s+/ /g; $s =~ s/^\s+|\s+$//g; length($s) > 60 ? substr($s, 0, 60) . "\x{2026}" : $s };
+            # the program a shell command runs: past VAR=value, cd, env -u X, sudo and the like
+            my $prog = sub {
+                for my $seg (split /\s*(?:&&|\|\||;|\||\n)\s*/, shift // "") {
+                    my @w = split /\s+/, $seg; shift @w while @w && $w[0] eq "";
+                    while (@w) {
+                        if ($w[0] =~ /^\w+=/ || $w[0] =~ /^(sudo|time|exec|nohup|setsid|command|builtin)$/) { shift @w; next }
+                        if ($w[0] eq "env") { shift @w; while (@w && ($w[0] =~ /^-/ || $w[0] =~ /^\w+=/)) { my $f = shift @w; shift @w if $f eq "-u" } next }
+                        last;
+                    }
+                    next if !@w || $w[0] =~ /^(cd|pushd|popd|export|set|source|\.|true|:|\(|\{)$/;
+                    (my $p = $w[0]) =~ s{.*/}{}; $p =~ s/^[("\x27]+//;
+                    return $p if length $p;
+                }
+                return "";
+            };
             my $a = $t =~ /^(Edit|MultiEdit|Write|NotebookEdit)$/ ? "Editing " . $base->($i->{file_path} // $i->{notebook_path})
                 : $t eq "Read" ? "Reading " . $base->($i->{file_path})
-                : $t eq "Bash" ? ($i->{description} ? $cut->($i->{description}) : "Running " . $cut->((split /\s+/, $i->{command} // "")[0]))
+                : $t eq "Bash" ? ($i->{description} ? $cut->($i->{description}) : ($prog->($i->{command}) ne "" ? "Running " . $cut->($prog->($i->{command})) : "Running a command"))
                 : $t =~ /^(Grep|Glob)$/ ? "Searching the code"
                 : $t eq "WebSearch" ? "Searching the web"
                 : $t eq "WebFetch" ? "Reading " . (($i->{url} // "") =~ m{//([^/]+)} ? $1 : "a page")
