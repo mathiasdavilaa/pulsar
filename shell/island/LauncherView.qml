@@ -526,8 +526,6 @@ Item {
             else if (top + root.rowH > aimY + height)
                 scrollTo(top + root.rowH - height);
         }
-        // the wheel: a notch is a row and a half, eased; a touchpad's pixel deltas
-        // are already smooth, so they move it directly
         // the pointer in use selects the row it's over. Measured on the list itself,
         // which stays put while its content scrolls: rows gliding under a still
         // pointer send hover events from a frame behind, which measured on a row
@@ -546,15 +544,26 @@ Item {
                     root.hoverRow(i);
             }
         }
+        // the mouse wheel: a notch is one row, gliding there like the arrows do (the
+        // user's wish: weighty, not free-flowing). Its steps add up (a high-resolution
+        // wheel sends fractions of a notch) and land on row boundaries.
+        property real wheelAcc: 0
         WheelHandler {
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            acceptedDevices: PointerDevice.Mouse
             onWheel: event => {
-                if (event.pixelDelta.y !== 0) {
-                    list.jumpTo(list.contentY - event.pixelDelta.y);
-                } else {
-                    list.scrollTo(list.aimY - event.angleDelta.y / 120 * root.rowH * 1.5);
-                }
+                // (some wheels only report pixels: 120 units or ~one row of them is a notch)
+                list.wheelAcc += event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y * 120 / root.rowH;
+                const steps = Math.trunc(list.wheelAcc / 120);
+                if (steps === 0)
+                    return;
+                list.wheelAcc -= steps * 120;
+                list.scrollTo((Math.round(list.aimY / root.rowH) - steps) * root.rowH);
             }
+        }
+        // a touchpad's pixel deltas are already smooth: they move it directly
+        WheelHandler {
+            acceptedDevices: PointerDevice.TouchPad
+            onWheel: event => list.jumpTo(list.contentY - (event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y / 120 * root.rowH))
         }
 
         // one lit pill that glides to the selected row
