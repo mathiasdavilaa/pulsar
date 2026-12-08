@@ -158,6 +158,9 @@ PanelWindow {
         if (!expanded || mediaOpen || agentOpen)
             return;
         touched = hover.hovered;
+        // the views that take the keyboard get it whichever monitor has the focus
+        if (["launcher", "remind", "wallpaper", "auth"].includes(stage))
+            ShellState.bringKeyboard(output);
         if (stage === "wallpaper") {
             wall.reset();
             wall.keyTarget.forceActiveFocus();

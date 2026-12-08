@@ -116,6 +116,29 @@ Singleton {
         pinned = false;
         stack = [];
         byCommand = false;
+        // the keyboard goes back to the monitor it was taken from (unless an app was
+        // opened meanwhile: it opened where the island was, and the focus stays with it)
+        if (keyboardFrom !== "")
+            Niri.action("FocusMonitor", { output: keyboardFrom });
+        keyboardFrom = "";
+    }
+
+    // niri gives the keyboard to a layer that takes it only on the focused monitor: what
+    // takes the keyboard (the launcher, the prompts, the picker) on another monitor
+    // focuses that monitor first, and collapse() gives the focus back
+    property string keyboardFrom: ""
+    function bringKeyboard(output) {
+        const ws = Niri.workspaces.find(w => w.is_focused);
+        const from = ws?.output ?? "";
+        if (from === "" || from === output)
+            return;
+        if (keyboardFrom === "")
+            keyboardFrom = from;
+        Niri.action("FocusMonitor", { output: output });
+    }
+    // an app was opened from the island: it opened there, so the focus stays
+    function keepKeyboard() {
+        keyboardFrom = "";
     }
 
     // ---- the monitors the shell is on (Settings → Island → Monitors) ----

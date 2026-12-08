@@ -169,6 +169,7 @@ Singleton {
                 + 'else shift; exec "$@"; fi', "_", url].concat(cmd);
         }
         console.info("launcher: open", e.id, JSON.stringify(cmd)); // (a trace when an app seems not to open)
+        ShellState.keepKeyboard(); // (it opens on the island's monitor; the focus stays there)
         Niri.action("Spawn", { command: e.runInTerminal ? [terminal, "-e"].concat(cmd) : cmd });
         const u = Object.assign({}, usage);
         u[e.id] = (u[e.id] ?? 0) + 1;
