@@ -7,7 +7,7 @@ import qs.services
 // the task's progress when the session keeps a task list (Claude Code's
 // TodoWrite / TaskCreate / TaskUpdate, via the PostToolUse hook): a bar and the
 // steps, done ones ticked and struck, the current one lit with what it's doing;
-// otherwise the plan usage, as the agents panel's pill gauges.
+// otherwise the plan usage, the agents panel's tubes lying down (a trial).
 Item {
     id: root
 
@@ -171,19 +171,67 @@ Item {
             }
         }
 
-        // ================= no task list: the plan usage, as the panel's pill gauges =================
+        // ================= no task list: the plan usage, as tubes lying down =================
+        // (a trial: the panel's liquid tubes on their side, filling from the left; the
+        // name before, the figure and when it renews after)
         Repeater {
             model: root.items.length === 0 ? root.usage : []
-            delegate: PillSlider {
+            delegate: Item {
+                id: win
                 required property var modelData
                 width: col.width
-                height: 36
-                enabled: false
-                value: modelData.left / 100
-                warn: modelData.left < 15
-                code: modelData.key === "five_hour" ? 0xF0954 : 0xF00F0 // clock / calendar
-                title: modelData.label
-                label: Math.round(modelData.left) + "% left" + (modelData.note ? " · " + modelData.note : "")
+                height: 30
+                Caps {
+                    id: winName
+                    width: 64
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.modelData.label
+                    elide: Text.ElideRight
+                }
+                // the tube, turned a quarter: its bottom (where the liquid settles) on the left
+                Item {
+                    id: lying
+                    anchors.left: winName.right
+                    anchors.leftMargin: 8
+                    anchors.right: figures.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    LiquidTube {
+                        id: tube
+                        anchors.centerIn: parent
+                        width: lying.height
+                        height: lying.width
+                        radius: lying.height / 2
+                        rotation: 90
+                        level: win.modelData.left / 100
+                        live: root.visible
+                    }
+                }
+                Row {
+                    id: figures
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    StyledText {
+                        anchors.baseline: pct.baseline
+                        visible: text !== ""
+                        text: win.modelData.note
+                        font.family: Appearance.font.mono
+                        font.pixelSize: 10
+                        color: Appearance.m3.outline
+                    }
+                    StyledText {
+                        id: pct
+                        width: 44
+                        horizontalAlignment: Text.AlignRight
+                        text: Math.round(win.modelData.left) + "%"
+                        font.family: Appearance.font.mono
+                        font.pixelSize: 16
+                        font.weight: Font.DemiBold
+                        color: tube.low ? Appearance.m3.error : Appearance.m3.surfaceFg
+                    }
+                }
             }
         }
         StyledText {

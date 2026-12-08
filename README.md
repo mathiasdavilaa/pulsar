@@ -123,7 +123,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Clock | the time with seconds, a countdown **timer** and a **stopwatch** with laps |
 | Reminders | reminders per day; give one a time and you get notified |
 | Notifications | everything still around, grouped by app in piles like a phone's: click a pile to fan it out, "Show less" to stack it again, × to clear the app; actions, dismiss, clear all |
-| Agents | the sessions at work (the project, what it's doing, how long; click one to go to its terminal), a request waiting on you, the last turn that ended, and your plan limits as gauges |
+| Agents | your plan limits as liquid tubes on the left; on the right the sessions at work (the project, what it's doing, how long; click one to go to its terminal), a request waiting on you, and the last turn that ended |
 | Wallpaper | pick a wallpaper from a folder (videos too, when that's on); double-click the desktop to open it |
 | Session | the screensaver, the lock screen, suspend, log out, restart and shut down (the last three ask for a second click) |
 
