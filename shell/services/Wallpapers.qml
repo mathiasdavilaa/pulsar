@@ -4,6 +4,7 @@ import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Wallpaper folder and current wallpaper. State is persisted to
 // $XDG_STATE_HOME/quickshell/by-shell/<id>/wallpaper.json (Quickshell.statePath).
@@ -17,6 +18,54 @@ Singleton {
     readonly property alias model: folder   // roles: filePath, fileName, fileUrl
     readonly property int count: folder.count
     property string error: ""
+
+    // ---- videos (Settings.videoWallpapers): listed with the pictures when on ----
+    // A video's still (a frame from a second in, made with ffmpeg and kept in the
+    // cache) stands in wherever an image is needed: the picker's thumbnail, the
+    // colour palette, the lock screen, the screensaver.
+    readonly property var imageExts: ["jpg", "jpeg", "png", "webp", "bmp", "avif", "jxl", "tif", "tiff"]
+    readonly property var videoExts: ["mp4", "webm", "mkv", "mov"]
+    function isVideo(path) {
+        return videoExts.includes(String(path).split(".").pop().toLowerCase());
+    }
+    property var stills: ({})      // video path → its still, once made
+    property var stillQueue: []
+    // the image to use for a path: itself, or a video's still ("" until it's made)
+    function stillOf(path) {
+        if (!path || !isVideo(path))
+            return path;
+        if (stills[path] === undefined)
+            Qt.callLater(() => root.requestStill(path)); // (not while a binding is being worked out)
+        return stills[path] ?? "";
+    }
+    readonly property string currentStill: { stills; return stillOf(current); }
+    function requestStill(path) {
+        if (stills[path] !== undefined || stillQueue.includes(path))
+            return;
+        stillQueue = stillQueue.concat([path]);
+        Qt.callLater(nextStill);
+    }
+    function nextStill() {
+        if (stillMaker.running || stillQueue.length === 0)
+            return;
+        const path = stillQueue[0];
+        stillMaker.path = path;
+        stillMaker.out = Quickshell.cachePath("wallpaper-stills/" + Qt.md5(path) + ".jpg");
+        stillMaker.command = ["sh", "-c", "mkdir -p \"$(dirname \"$2\")\" && { [ -s \"$2\" ] || ffmpeg -loglevel error -y -ss 1 -i \"$1\" -frames:v 1 -vf scale=1920:-2 \"$2\" || ffmpeg -loglevel error -y -i \"$1\" -frames:v 1 -vf scale=1920:-2 \"$2\"; }", "sh", path, stillMaker.out];
+        stillMaker.running = true;
+    }
+    Process {
+        id: stillMaker
+        property string path
+        property string out
+        onExited: code => {
+            const s = Object.assign({}, root.stills);
+            s[path] = code === 0 ? out : ""; // "": no still (no ffmpeg, or not a video it can read)
+            root.stills = s;
+            root.stillQueue = root.stillQueue.filter(p => p !== path);
+            root.nextStill();
+        }
+    }
 
     function expand(p) {
         p = (p ?? "").trim();
@@ -122,7 +171,7 @@ Singleton {
         showHidden: false
         caseSensitive: false
         sortField: FolderListModel.Name
-        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.avif", "*.jxl", "*.tif", "*.tiff"]
+        nameFilters: root.imageExts.concat(Settings.videoWallpapers ? root.videoExts : []).map(e => "*." + e)
     }
 
     FileView {

@@ -674,7 +674,7 @@ Item {
                     color: Appearance.m3.surfaceContainer
                     Image {
                         anchors.fill: parent
-                        source: Wallpapers.current ? Wallpapers.toUrl(Wallpapers.current) : ""
+                        source: Wallpapers.toUrl(Wallpapers.currentStill)
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 600
                         asynchronous: true
@@ -698,6 +698,14 @@ Item {
                         Toggle {
                             checked: Settings.wallpaperFade
                             onToggled: Settings.wallpaperFade = !Settings.wallpaperFade
+                        }
+                    }
+                    SRow {
+                        title: "Video wallpapers"
+                        hint: "MP4, WebM, MKV and MOV files play, muted (they use more power)"
+                        Toggle {
+                            checked: Settings.videoWallpapers
+                            onToggled: Settings.videoWallpapers = !Settings.videoWallpapers
                         }
                     }
                     SRow { soon: true; title: "Slideshow"; hint: "A new one from the folder every so often" }
@@ -861,6 +869,17 @@ Item {
                     SRow {
                         title: "Command line"
                         hint: "pulsar call settings · pulsar help"
+                    }
+                }
+                Group {
+                    title: "Easter eggs"
+                    SRow {
+                        title: "Snowflakes"
+                        hint: "Every cookie becomes the NixOS logo"
+                        Toggle {
+                            checked: Settings.nixosCookies
+                            onToggled: Settings.nixosCookies = !Settings.nixosCookies
+                        }
                     }
                 }
                 Group {

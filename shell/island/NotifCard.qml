@@ -24,6 +24,8 @@ Item {
     property real now: Date.now()
     property bool expanded: false
     property bool showDismiss: true
+    property bool showApp: true // the panel groups by app, so its cards leave it out
+    property string extra: "" // after the age (the pop-up's "+2")
     readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
 
     readonly property string photo: notification ? Notifs.photo(notification) : ""
@@ -133,7 +135,7 @@ Item {
                 anchors.right: parent.right
                 anchors.baseline: title.baseline
                 readonly property string age: root.notification ? Notifs.ago(root.notification, root.now) : ""
-                text: [root.notification?.appName ?? "", age].filter(s => s !== "").join(" · ")
+                text: [root.showApp ? root.notification?.appName ?? "" : "", age, root.extra].filter(s => s !== "").join(" · ")
                 color: root.critical ? Appearance.m3.error : Appearance.m3.outline
             }
         }

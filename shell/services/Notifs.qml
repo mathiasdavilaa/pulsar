@@ -59,6 +59,26 @@ Singleton {
     }
     readonly property int count: list.length
 
+    // the panel's groups: one per app, newest app first, its notifications newest
+    // first ({ key, appName, items })
+    readonly property var groups: {
+        const out = [];
+        const at = {};
+        for (const n of list) {
+            const key = String(n.desktopEntry || n.appName || "other").toLowerCase();
+            if (at[key] === undefined) {
+                at[key] = out.length;
+                out.push({ key: key, appName: n.appName || "Other", items: [] });
+            }
+            out[at[key]].items.push(n);
+        }
+        return out;
+    }
+    function dismissGroup(g) {
+        for (const n of g.items.slice())
+            dismiss(n);
+    }
+
     // a record dressed as a notification for the cards
     function restored(r) {
         return {

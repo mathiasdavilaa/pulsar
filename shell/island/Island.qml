@@ -312,10 +312,13 @@ PanelWindow {
             cornerRadius: agentSat.cornerRadius
             contentOpacity: agentSat.contentOpacity
             borderOpacity: agentSat.borderOpacity
-            // a request waiting → its card; otherwise the pill grows into the agent view
+            // a request waiting → its card; a turn just ended → back to its terminal;
+            // otherwise the pill grows into the agent view
             onActivated: {
                 if (Agents.pending.length > 0)
                     ShellState.open(win.output, "approval");
+                else if (agentPill.done && Agents.goTo(Agents.finished.pids))
+                    Agents.finished = null;
                 else if (!win.agentOpen)
                     ShellState.openPinned(win.output, "agent");
             }
@@ -370,10 +373,24 @@ PanelWindow {
 
     // ================= notification pop-up =================
     // A new notification turns the notch (on the focused monitor, unless it's already
-    // expanded or in focus mode) into a card for 5 s; hovering holds it, critical
-    // ones stay until handled, a click opens the notifications panel and a
-    // right-click puts the card away.
+    // expanded or in focus mode) into a card for Settings.toastSeconds, longer for a
+    // long text (reading time, up to 4 s more); hovering holds it, critical ones stay
+    // until handled, a click opens the notifications panel and a right-click puts the
+    // card away. A burst doesn't trample itself: another from the same app replaces
+    // the card in place ("+N" counts them), one from another app waits its turn (at
+    // most 3 wait; the oldest gives way), and while others wait a card gives way
+    // after 2.5 s.
     property var toast: null
+    property int toastMore: 0   // how many more the card on show stands for (same app)
+    property var toastQueue: [] // other apps' notifications waiting their turn
+    function sameApp(a, b) {
+        return a && b && String(a.desktopEntry || a.appName) === String(b.desktopEntry || b.appName);
+    }
+    function showToast(n) {
+        toastMore = 0;
+        toast = n;
+        toastClock.restart();
+    }
     Connections {
         target: Notifs
         function onArrived(n) {
@@ -381,8 +398,17 @@ PanelWindow {
             // (critical ones still break through, unless the settings say otherwise)
             const held = ShellState.focus && Settings.focusHoldsNotifications
                 && !(Settings.criticalBreaksFocus && n.urgency === NotificationUrgency.Critical);
-            if (!held && !win.expanded && win.output === ShellState.focusedOutput())
-                win.toast = n;
+            if (held || win.expanded || win.output !== ShellState.focusedOutput())
+                return;
+            if (!win.toast) {
+                win.showToast(n);
+            } else if (win.sameApp(win.toast, n)) {
+                const more = win.toastMore + 1;
+                win.showToast(n);
+                win.toastMore = more;
+            } else {
+                win.toastQueue = win.toastQueue.filter(q => !win.sameApp(q, n)).concat([n]).slice(-3);
+            }
         }
         // the notification on show was updated in place: its clock starts again
         function onUpdated(n) {
@@ -396,15 +422,38 @@ PanelWindow {
             win.toast = null;
         }
     }
-    onExpandedChanged: if (expanded) toast = null
+    onExpandedChanged: if (expanded) {
+        toastQueue = [];
+        toast = null;
+    }
     // a card takes over the notch: forget any peek, so closing it lands on compact
-    onToastChanged: if (toast) {
-        enter.stop();
-        peeking = false;
+    onToastChanged: {
+        if (toast) {
+            enter.stop();
+            peeking = false;
+        } else {
+            toastMore = 0;
+            Qt.callLater(nextToast);
+        }
+    }
+    // the next one waiting, if it's still around (not dismissed meanwhile)
+    function nextToast() {
+        if (toast || expanded)
+            return;
+        while (toastQueue.length > 0) {
+            const n = toastQueue[0];
+            toastQueue = toastQueue.slice(1);
+            if (Notifs.list.some(x => x === n || x.id === n.id)) {
+                showToast(n);
+                return;
+            }
+        }
     }
     Timer {
         id: toastClock
-        interval: Settings.toastSeconds * 1000
+        // its own time, plus reading time for a long text; 2.5 s while others wait
+        interval: win.toastQueue.length > 0 ? 2500
+            : Settings.toastSeconds * 1000 + Math.min(4000, ((win.toast?.body ?? "").length + (win.toast?.summary ?? "").length) * 25)
         running: win.toast !== null && !hover.hovered && win.toast.urgency !== NotificationUrgency.Critical
         onTriggered: win.toast = null
     }
@@ -611,6 +660,7 @@ PanelWindow {
                 width: implicitWidth
                 height: implicitHeight
                 notification: win.toast
+                more: win.toastMore
                 onOpened: {
                     win.toast = null;
                     ShellState.open(win.output, "notifications");

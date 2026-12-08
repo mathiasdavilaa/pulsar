@@ -5,7 +5,8 @@ import qs.config
 import qs.services
 
 // The shell draws the wallpaper itself, with no external daemon.
-// Changes crossfade with a slight scale settle.
+// Changes crossfade with a slight scale settle. A double-click on the bare desktop
+// opens the wallpaper picker on that monitor.
 PanelWindow {
     id: win
 
@@ -25,17 +26,20 @@ PanelWindow {
     WlrLayershell.namespace: "shell-wallpaper"
 
     readonly property string source: Wallpapers.current
+    readonly property bool video: Wallpapers.isVideo(source)
     property Image front: imgA
     readonly property Image back: front === imgA ? imgB : imgA
 
+    // a video plays over the images (VideoLayer); its still sits beneath meanwhile
     onSourceChanged: load()
     Component.onCompleted: load()
 
     function load() {
-        if (front.path === source)
+        const img = video ? Wallpapers.currentStill : source;
+        if (!img || front.path === img)
             return;
-        back.path = source;
-        back.source = Wallpapers.toUrl(source);
+        back.path = img;
+        back.source = Wallpapers.toUrl(img);
         if (back.status === Image.Ready)
             reveal();
     }
@@ -49,8 +53,33 @@ PanelWindow {
     }
 
     function onImageReady(img) {
-        if (img === back && img.path !== "" && img.path === source)
+        if (img === back && img.path !== "" && img.path === (win.video ? Wallpapers.currentStill : win.source))
             reveal();
+    }
+
+    // a double-click on the desktop: the picker, with the keyboard (arrows, Esc) at once
+    MouseArea {
+        anchors.fill: parent
+        z: 5 // above the video layer
+        acceptedButtons: Qt.LeftButton
+        onDoubleClicked: ShellState.openByCommand(win.modelData.name, "wallpaper")
+    }
+
+    // the still turns up a moment after a video is picked
+    Connections {
+        target: Wallpapers
+        function onCurrentStillChanged() {
+            if (win.video)
+                win.load();
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        z: 3
+        active: win.video
+        source: "VideoLayer.qml"
+        onLoaded: item.path = Qt.binding(() => win.source)
     }
 
     WallpaperImage {

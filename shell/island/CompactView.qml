@@ -37,18 +37,85 @@ Item {
         font.features: { "tnum": 1 }
     }
 
-    // a small bell while notifications wait unseen (gone once the panel is opened)
-    Icon {
-        readonly property bool lit: Notifs.unseen > 0
+    // on the right: a small bell while notifications wait unseen (gone once the panel
+    // is opened), then the laptop's battery when there is one (never a device's)
+    Row {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        code: 0xF009A // bell
-        font.pixelSize: 11
-        color: Appearance.m3.surfaceFg
-        opacity: lit ? 1 : 0
-        scale: lit ? 1 : 0.6
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-        Behavior on scale { Anim {} }
+        spacing: 7
+
+        Icon {
+            readonly property bool lit: Notifs.unseen > 0
+            anchors.verticalCenter: parent.verticalCenter
+            code: 0xF009A // bell
+            font.pixelSize: 11
+            color: Appearance.m3.surfaceFg
+            opacity: lit ? 1 : 0
+            scale: lit ? 1 : 0.6
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+            Behavior on scale { Anim {} }
+        }
+
+        // the battery: its level, then a small drawn cell that fills up (the accent
+        // while charging, the error colour when low and on battery)
+        Row {
+            id: batt
+            visible: Battery.present
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            readonly property bool low: Battery.percentage < 0.15 && !Battery.charging
+            readonly property color tint: low ? Appearance.m3.error : Battery.charging ? Appearance.m3.primary : Appearance.m3.surfaceFg
+
+            // charging: a small bolt (Tracing's accent is white, so colour alone won't say it)
+            Icon {
+                visible: Battery.charging
+                anchors.verticalCenter: parent.verticalCenter
+                code: 0xF140B // lightning-bolt
+                font.pixelSize: 9
+                color: Appearance.m3.primary
+            }
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(Battery.percentage * 100)
+                font.family: Appearance.font.mono
+                font.pixelSize: 10
+                font.weight: Font.Medium
+                font.features: { "tnum": 1 }
+                color: batt.low ? Appearance.m3.error : Appearance.m3.surfaceVariantFg
+            }
+            Item {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 20
+                height: 10
+                Rectangle {
+                    id: cell
+                    width: 18
+                    height: 10
+                    radius: 3
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(batt.tint, 0.55)
+                    Rectangle {
+                        x: 2
+                        y: 2
+                        width: Math.max(1.5, (cell.width - 4) * Battery.percentage)
+                        height: cell.height - 4
+                        radius: 1.5
+                        color: batt.tint
+                        Behavior on width { Anim {} }
+                    }
+                }
+                // the nub
+                Rectangle {
+                    x: cell.width + 0.5
+                    anchors.verticalCenter: cell.verticalCenter
+                    width: 1.5
+                    height: 4
+                    radius: 1
+                    color: Qt.alpha(batt.tint, 0.55)
+                }
+            }
+        }
     }
 }

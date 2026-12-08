@@ -60,7 +60,7 @@ PanelWindow {
             id: wall
             width: parent.width
             height: parent.height
-            source: Wallpapers.current ? "file://" + Wallpapers.current.split("/").map(encodeURIComponent).join("/") : ""
+            source: Wallpapers.toUrl(Wallpapers.currentStill)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             opacity: 0.35

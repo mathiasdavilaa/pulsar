@@ -33,6 +33,7 @@ Singleton {
     readonly property bool connected: settingsFile.content.includes(Quickshell.shellPath("assets/agent-hook.sh"))
         && settingsFile.content.includes("\"statusLine\"")
         && settingsFile.content.includes("TodoWrite|TaskCreate|TaskUpdate") // the task-list hook (added later)
+        && settingsFile.content.includes("\"PreToolUse\"") // the activity hook (added later still)
         && !otherPulsar
     // another Pulsar's hooks are in too (an older Nix store path, a development copy):
     // Claude Code would run both (a permission request asked twice), so this one
@@ -189,13 +190,12 @@ Singleton {
 
     // ---- live state, fed by Claude Code's hooks (assets/agent-hook.sh, agent-permission.sh) ----
     readonly property color color: "#d97757" // Claude's mark (a hue as identity, like the semantic ones)
-    property var sessions: ({})   // session id → { working, cwd, since }
+    // session id → { working, cwd, since, pids: [the hook's ancestors], activity, activityAt }
+    property var sessions: ({})
     readonly property bool working: Object.values(sessions).some(s => s.working)
     // permission requests waiting on you, oldest first:
     // [{ id, session, tool, input, cwd, time }]
     property var pending: []
-    // the last turn that ended: { text, error, time }; the pill shows it for 8 s
-    // (held while hovered), then lets go
     // task lists by session (from the task tools, via the PostToolUse hook):
     // session → { cwd, items: [{ id, text, active, status }], time }. `tasks` is the
     // latest one touched: the agent pill's progress view.
@@ -215,20 +215,60 @@ Singleton {
             delete t[session];
         taskLists = t;
     }
+    // what the agent is doing right now ("Editing Island.qml", from the PreToolUse hook):
+    // the busiest session's latest, "" when it hasn't said
+    readonly property string activity: {
+        let best = null;
+        for (const s of Object.values(sessions))
+            if (s.working && s.activity && (!best || s.activityAt > best.activityAt))
+                best = s;
+        return best ? best.activity : "";
+    }
+    // a folder's name, for "shell · Done"
+    function project(cwd) {
+        return String(cwd ?? "").replace(/\/+$/, "").split("/").pop();
+    }
+    // the niri window a session runs in: the one whose process is among the hook's
+    // ancestors (each terminal window here has its own process)
+    function windowOf(pids) {
+        if (!pids || pids.length === 0)
+            return null;
+        return Object.values(Niri.windows).find(w => pids.includes(w.pid)) ?? null;
+    }
+    // you're looking at it: its window has the keyboard
+    function watching(pids) {
+        const w = Niri.focusedWindow;
+        return w !== null && (pids ?? []).includes(w.pid);
+    }
+    // back to the session's terminal (the pill's click once a turn ended)
+    function goTo(pids) {
+        const w = windowOf(pids);
+        if (!w)
+            return false;
+        Niri.action("FocusWindow", { id: w.id });
+        return true;
+    }
+
+    // the last turn that ended: { text, error, time, session, project, pids, quiet }.
+    // Quiet when you were already looking at its terminal: the pill only nods (2 s);
+    // otherwise it stays Settings.agentDoneSeconds with the project's name, chimes,
+    // and a click takes you back to it.
     property var finished: null
     property bool holdFinished: false
     onHoldFinishedChanged: if (!holdFinished && finished) finishedTimer.restart()
     Timer {
         id: finishedTimer
-        interval: Settings.agentDoneSeconds * 1000
+        interval: root.finished?.quiet ? 2000 : Settings.agentDoneSeconds * 1000
         onTriggered: if (!root.holdFinished) root.finished = null
     }
     readonly property string runDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-agents"
 
-    function setWorking(session, cwd, on) {
+    function setWorking(session, cwd, on, pids) {
         const s = Object.assign({}, sessions);
+        const was = s[session];
         if (on)
-            s[session] = { working: true, cwd: cwd, since: Date.now() };
+            s[session] = { working: true, cwd: cwd || (was?.cwd ?? ""), since: Date.now(),
+                pids: pids?.length ? pids : (was?.pids ?? []), activity: "", activityAt: 0 };
         else
             delete s[session];
         sessions = s;
@@ -296,9 +336,19 @@ Singleton {
         target: "agents"
 
         // UserPromptSubmit / Stop / StopFailure / SessionEnd; `text` is, on Stop, the
-        // first line of the agent's last message
-        function event(name: string, session: string, text: string): void {
-            root.setWorking(session, "", name === "UserPromptSubmit");
+        // first line of the agent's last message; `info` is { cwd, pids: "1,2,3" }
+        function event(name: string, session: string, text: string, info: string): void {
+            let cwd = "", pids = [];
+            try {
+                const i = JSON.parse(info || "{}");
+                cwd = String(i.cwd ?? "");
+                pids = String(i.pids ?? "").split(",").map(Number).filter(p => p > 1);
+            } catch (e) {}
+            const was = root.sessions[session];
+            cwd = cwd || (was?.cwd ?? "");
+            if (!pids.length)
+                pids = was?.pids ?? [];
+            root.setWorking(session, cwd, name === "UserPromptSubmit", pids);
             if (name === "UserPromptSubmit") {
                 root.finished = null;
                 return;
@@ -307,8 +357,13 @@ Singleton {
                 root.setTasks(session, null);
             root.pending = root.pending.filter(p => p.session !== session);
             if (name === "Stop" || name === "StopFailure") {
-                root.finished = { text: name === "StopFailure" ? "Stopped on an error" : (text || "Done"), error: name === "StopFailure", time: Date.now() };
+                const quiet = root.watching(pids);
+                root.finished = { text: name === "StopFailure" ? "Stopped on an error" : (text || "Done"), error: name === "StopFailure",
+                    time: Date.now(), session: session, project: root.project(cwd), pids: pids, quiet: quiet };
                 finishedTimer.restart();
+                // away from its terminal: a soft chime says it's your turn (not in focus mode)
+                if (!quiet && Settings.soundNotify && !(ShellState.focus && Settings.focusHoldsNotifications))
+                    Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/notify.wav")]);
             }
         }
         // a PermissionRequest: { id, session, tool, input, cwd } as JSON
@@ -340,6 +395,17 @@ Singleton {
         // what's waiting, for scripts and tests: [{ id, tool, cwd }]
         function pending(): string {
             return JSON.stringify(root.pending.map(p => ({ id: p.id, tool: p.tool, cwd: p.cwd })));
+        }
+        // what it's doing now (PreToolUse): "Editing Island.qml"
+        // (sent in the background, so one can land after its turn ended: only a
+        // session that's working takes it, or the pill would say "Working" forever)
+        function activity(session: string, text: string): void {
+            const was = root.sessions[session];
+            if (!was?.working)
+                return;
+            const s = Object.assign({}, root.sessions);
+            s[session] = Object.assign({}, was, { activity: text.slice(0, 80), activityAt: Date.now() });
+            root.sessions = s;
         }
         // a session's task list changed (PostToolUse on TodoWrite / TaskCreate / TaskUpdate)
         function tasks(session: string, json: string): void {

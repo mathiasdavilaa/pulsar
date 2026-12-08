@@ -11,6 +11,7 @@ Item {
     id: root
 
     property var notification: null
+    property int more: 0 // more from the same app arrived while it showed: "+N"
     signal opened
     signal closed // right-click: hide the pop-up, keep the notification
 
@@ -37,6 +38,7 @@ Item {
         width: parent.width
         notification: root.notification
         showDismiss: false // right-click closes the pop-up instead
+        extra: root.more > 0 ? "+" + root.more : ""
         faceSize: (Appearance.island.dashRadius - Appearance.island.pad) * 2 // concentric with the notch's corner
     }
 }

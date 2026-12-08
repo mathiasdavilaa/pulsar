@@ -19,6 +19,8 @@
   findutils,
   ddcutil,
   wl-clipboard,
+  ffmpeg-headless,
+  qt6,
   # the commit and date this build comes from (the flake passes them); shown in Settings → About
   rev ? "unknown",
   date ? "",
@@ -26,7 +28,8 @@
 
 let
   # what the shell and its scripts call: qs itself, the apps' colors (matugen), screen
-  # brightness (ddcutil), the clipboard (wl-copy: the launcher's answers), sounds (pw-play), the timer's
+  # brightness (ddcutil), the clipboard (wl-copy: the launcher's answers), video wallpapers'
+  # stills (ffmpeg), sounds (pw-play), the timer's
   # and reminders' notifications (notify-send), the network panel (nmcli, ip,
   # ping, curl), the small helpers (perl) and the usual tools
   runtimeDeps = [
@@ -47,6 +50,7 @@ let
     findutils
     ddcutil
     wl-clipboard
+    ffmpeg-headless
   ];
 in
 stdenvNoCC.mkDerivation {
@@ -69,7 +73,11 @@ stdenvNoCC.mkDerivation {
 
     # the command line; the shell it starts inherits this PATH
     makeWrapper $out/share/pulsar/bin/pulsar $out/bin/pulsar \
-      --prefix PATH : ${lib.makeBinPath runtimeDeps}
+      --prefix PATH : ${lib.makeBinPath runtimeDeps} \
+      --prefix QML_IMPORT_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtQmlPrefix} \
+      --prefix QT_PLUGIN_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtPluginPrefix}
+    # (QtMultimedia, for video wallpapers: Quickshell's own build leaves it out; the
+    # same Qt as quickshell's, so it loads into it)
 
     # the scripts Claude Code's hooks run, outside the shell: same tools
     for f in $out/share/pulsar/assets/*.sh; do

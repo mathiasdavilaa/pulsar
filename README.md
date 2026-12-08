@@ -95,7 +95,7 @@ spawn-at-startup "/path/to/this/repo/shell/bin/pulsar" "run"
 
 The notch at the top of the screen has a few stages:
 
-- **At rest** it shows your workspaces (the active one is a cookie) and the time. A small bell appears on the right while notifications wait unseen.
+- **At rest** it shows your workspaces (the active one is a cookie) and the time. A small bell appears on the right while notifications wait unseen and, on a laptop, the battery's level after it (a bolt while charging, red when low).
   The cookie rolls toward the workspace you switch to. Up to 5 show at once; with more, the row slides along as you move, and a smaller dot at an edge means there are more that way. Right-click a workspace dot to send that workspace to the next monitor (a trial). Give workspaces names in Settings → Workspaces (each monitor its own, when there are several), and switching to a named one shows its name for a second on a big cookie that rolls in from the side you came from. It can be turned off there.
 - **Hover** it to peek: workspaces and the focused app, the agents button, the date and time, the song playing, the notifications bell, network, Bluetooth and batteries.
 - **Click** it to open the control center.
@@ -122,9 +122,9 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Power | the laptop battery (gauge, size, health, rate, time), every device battery as its own gauge (red when low), the power profile as three tiles |
 | Clock | the time with seconds, a countdown **timer** and a **stopwatch** with laps |
 | Reminders | reminders per day; give one a time and you get notified |
-| Notifications | everything still around; actions, dismiss, clear all |
+| Notifications | everything still around, grouped by app: each app's newest on top of a small pile, "N more" to open the rest, × to clear the app; actions, dismiss, clear all |
 | Agents | your coding agent's plan usage and limits |
-| Wallpaper | pick a wallpaper from a folder |
+| Wallpaper | pick a wallpaper from a folder (videos too, when that's on); double-click the desktop to open it |
 | Session | the screensaver, the lock screen, suspend, log out, restart and shut down (the last three ask for a second click) |
 
 A few details:
@@ -135,7 +135,7 @@ A few details:
 
 ### The launcher
 
-`pulsar call launcher` turns the notch into a search box over your apps. Type to filter, use ↑/↓ or Tab to move, press Enter to launch, and Esc to close (the launcher shows these at the bottom, as keycaps). The mouse only clicks: hovering doesn't move the selection. The apps you use most come first.
+`pulsar call launcher` turns the notch into a search box over your apps. Type to filter, use ↑/↓ or Tab to move, press Enter to launch, and Esc to close (the launcher shows these at the bottom, as keycaps). Moving the mouse selects the app under it; once you press a key the keyboard leads, until the mouse moves again. The apps you use most come first.
 
 Right-click an app to **rename** it (the new name is an alias that only exists in the launcher) or to **hide** it. Hidden apps are listed in Settings → Launcher, where **Show** brings them back. A small logo on each app tells where it comes from: Flatpak, Steam, AppImage, Snap… Apps from your system's own package manager (Nix on NixOS, pacman on Arch…) get one too if you turn on "Also for … apps" in Settings → Launcher.
 
@@ -163,7 +163,7 @@ Pills slide out of the notch for what's going on right now. All of them share on
 |---|---|
 | **Media** | the album art turning like a record, an equalizer that becomes ‖ when paused. Click it to grow it into the media panel; scroll on it to skip tracks. |
 | **Timer** | a ring with the countdown (or the stopwatch's current minute) and the time. Click it to open the clock panel. |
-| **Agent** | while Claude works: *Working*. Waiting for your permission: *Needs you*. Finished: its last message for a moment. Click it to see the task's progress. |
+| **Agent** | while Claude works: what it's doing (*Editing Island.qml*, *Running nix*). Waiting for your permission: *Needs you*. Finished: the project and its last message for a moment; click it to go back to that terminal. Otherwise a click shows the task's progress. |
 
 Every panel, including what a pill opens, stays open until you click outside it or press Esc, even if the pointer wanders off.
 
@@ -176,7 +176,9 @@ Pulsar is your notification server. A new notification turns the notch into a ca
 - hovering it keeps it open;
 - clicking it does what the notification is about (opens the conversation, the download…), or opens the notifications panel when there's nothing to do;
 - right-clicking it puts it away (it stays in the panel);
-- an app updating its notification (a progress, a download) keeps it on screen a little longer.
+- an app updating its notification (a progress, a download) keeps it on screen a little longer;
+- a long text stays a little longer, to read it;
+- a burst doesn't trample itself: another from the same app takes the card's place and counts (*+2*), one from another app waits its turn.
 
 New notifications play a soft sound. They are kept until you dismiss them, even across restarts.
 
@@ -215,9 +217,9 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 | Notifications | how long a pop-up shows, how long they're kept, clear all, each sound on or off, focus mode and what it does (tuck the pills, hold notifications, let critical ones through) |
 | Media | whether the media pill stays while paused |
 | Launcher | whether the apps you use most come first, the source logos, the calculator, the hidden apps (to bring back) |
-| Wallpaper | the current one, the pictures folder, the crossfade, the picker |
+| Wallpaper | the current one, the pictures folder, the crossfade, video wallpapers, the picker |
 | Agents | connect or disconnect Claude Code, answer permission requests in the notch or in the terminal, plan usage from your login, how long the finished message shows |
-| About | the version number, where Pulsar and its saved state live; reset every setting to its default |
+| About | the version number, where Pulsar and its saved state live, an easter egg (*Snowflakes*: every cookie becomes the NixOS logo); reset every setting to its default |
 
 Rows marked **soon** are planned and not there yet: weather, accent color, language, lyrics, a calculator, web search and clipboard history in the launcher, a wallpaper slideshow, other coding agents, and whole pages for **Display** (night light, brightness, where pop-ups appear), **Power & idle** (dim, lock and suspend timers, a low battery warning) and **Shortcuts** (setting keys from Pulsar).
 
@@ -290,7 +292,7 @@ binds {
 
 When Claude Code is installed, Pulsar connects to it on its own:
 
-- **The agent pill** shows while Claude works, says *Needs you* when it waits for a permission, and shows its last message when it finishes. Click it to see the task's progress (when Claude keeps a task list).
+- **The agent pill** shows while Claude works and says what it's doing (*Editing Island.qml*), says *Needs you* when it waits for a permission, and when a turn ends shows the project with the last message. Away from that terminal it chimes and stays a few seconds, and a click takes you back to the terminal window; when you're already looking at it, it only nods. Otherwise a click shows the task's progress (when Claude keeps a task list).
 - **Permission requests** appear in the notch with **Allow**, **Deny** and **Terminal**. Pulsar never decides for you: *Terminal*, ignoring the card for 5 minutes, or Pulsar not running all leave the question to Claude Code's own prompt.
 - **Plan usage**: how much of your 5-hour and weekly limits is left, as liquid tubes in the agents panel. A ring around the agents button shows the tightest one.
 

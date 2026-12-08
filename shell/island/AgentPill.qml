@@ -4,19 +4,26 @@ import qs.components
 import qs.services
 
 // The agent satellite (a SatellitePill), the agent's mark on the badge cookie:
-//  working   — the mark turns, "Working"
+//  working   — the mark turns, and it says what the agent does ("Editing
+//              Island.qml", from the PreToolUse hook), else "Working"
 //  needs you — a permission request waits: the mark pulses, the border lights in
 //              the agent's colour, "Needs you"; a click opens the request
 //  finished  — the turn ended: the cookie lights with a ✓ (⚠ on an error) and the
-//              first line of the agent's last message, for a few seconds (held
-//              while hovered)
+//              project with the first line of the agent's last message, for a few
+//              seconds (held while hovered; 2 s when you were already looking at
+//              its terminal); a click takes you back to that terminal
 SatellitePill {
     id: root
 
     readonly property bool needsYou: Agents.pending.length > 0
-    readonly property bool done: !needsYou && Agents.finished !== null && !Agents.working
-    readonly property string label: needsYou ? "Needs you" : done ? Agents.finished.text : "Working"
-    readonly property real maxText: 240
+    // (shown for its moment even while another session works: then back to that one)
+    readonly property bool done: !needsYou && Agents.finished !== null
+    // working: what it's doing ("Editing Island.qml"), else "Working"; finished away
+    // from its terminal: the project's name first ("shell · All done")
+    readonly property string label: needsYou ? "Needs you"
+        : done ? (Agents.finished.project && !Agents.finished.quiet ? Agents.finished.project + " · " : "") + Agents.finished.text
+        : Agents.activity || "Working"
+    readonly property real maxText: done ? 240 : 180 // (what it does changes every moment: kept narrower)
 
     signal activated // Island decides: the request card, or grow into the agent view
     onClicked: activated()

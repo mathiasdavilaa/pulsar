@@ -29,7 +29,7 @@ Singleton {
     // what should be in place; "" = nothing to do
     readonly property string wanted: !usable ? ""
         : Appearance.theme === "matugen"
-            ? (Wallpapers.current ? ["wallpaper", Settings.desktopScheme, Settings.accentStyle, apps ? 1 : 0, Settings.oledBlack ? 1 : 0, Wallpapers.current].join("|") : "")
+            ? (Wallpapers.currentStill ? ["wallpaper", Settings.desktopScheme, Settings.accentStyle, apps ? 1 : 0, Settings.oledBlack ? 1 : 0, Wallpapers.currentStill].join("|") : "")
             : apps ? "tracing" : ""
 
     property string applied: ""

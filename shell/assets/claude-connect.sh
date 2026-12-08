@@ -54,6 +54,8 @@ perl -MJSON::PP -e '
         push @{ $h->{StopFailure} },      { hooks => [ $cmd->($hook) ] };
         push @{ $h->{SessionEnd} },       { hooks => [ $cmd->($hook, 5) ] };
         push @{ $h->{PostToolUse} },      { matcher => "TodoWrite|TaskCreate|TaskUpdate", hooks => [ $cmd->($hook) ] };
+        # what it is doing now, for the pill (the script answers at once, sending in the background)
+        push @{ $h->{PreToolUse} },       { matcher => "*", hooks => [ $cmd->($hook, 5) ] };
         push @{ $h->{PermissionRequest} }, { matcher => "*", hooks => [ $cmd->($perm, 330) ] };
     }
     delete $d->{hooks} unless %$h;

@@ -103,13 +103,31 @@ Item {
 
                         Image {
                             anchors.fill: parent
-                            source: Wallpapers.toUrl(tile.filePath)
+                            // a video shows its still (made on demand)
+                            source: { Wallpapers.stills; return Wallpapers.toUrl(Wallpapers.stillOf(tile.filePath)); }
                             sourceSize: Qt.size(win.cell * 1.2, win.cell * 1.2)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             cache: true
                             opacity: status === Image.Ready ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+                        }
+
+                        // a video: a small play mark in the corner
+                        Rectangle {
+                            visible: Wallpapers.isVideo(tile.filePath)
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 6
+                            width: 22
+                            height: 22
+                            radius: 11
+                            color: Qt.alpha(Appearance.m3.surfaceContainerLowest, 0.75)
+                            Icon {
+                                anchors.centerIn: parent
+                                code: 0xF040A // play
+                                font.pixelSize: 11
+                            }
                         }
 
                         // hover state layer

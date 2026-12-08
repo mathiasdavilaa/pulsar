@@ -54,6 +54,8 @@ Singleton {
     property alias mediaKeepPaused: s.mediaKeepPaused // the media pill stays while paused
     // ---- wallpaper ----
     property alias wallpaperFade: s.wallpaperFade
+    property alias videoWallpapers: s.videoWallpapers // videos in the folder can be wallpapers (they play, muted, looping)
+    property alias nixosCookies: s.nixosCookies // an easter egg: every cookie becomes the NixOS snowflake
     // ---- launcher ----
     property alias terminal: s.terminal         // runs Terminal=true apps (and Claude sign-in)
     property alias launcherLearns: s.launcherLearns // apps you use most come first
@@ -136,6 +138,8 @@ Singleton {
         islandBorder = true;
         mediaKeepPaused = true;
         wallpaperFade = true;
+        videoWallpapers = false;
+        nixosCookies = false;
         launcherLearns = true;
         launcherSources = true;
         launcherSourcesDefault = false;
@@ -197,6 +201,8 @@ Singleton {
             property bool islandBorder: true
             property bool mediaKeepPaused: true
             property bool wallpaperFade: true
+            property bool videoWallpapers: false
+            property bool nixosCookies: false
             property bool launcherLearns: true
             property bool launcherSources: true
             property bool launcherSourcesDefault: false

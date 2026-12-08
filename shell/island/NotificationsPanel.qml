@@ -4,8 +4,10 @@ import qs.config
 import qs.components
 import qs.services
 
-// Notifications panel: everything still around, newest first, each with its
-// actions and ×; Clear all in the header. Opening it marks them seen. (Focus mode,
+// Notifications panel: everything still around, grouped by app (the app with the
+// newest first), each group showing its newest card over a small pile until "N more"
+// opens it, with × for the whole group; each card has its actions and ×; Clear all
+// in the header. Opening it marks them seen. (Focus mode,
 // toggled from the dashboard, keeps them from popping up.)
 Item {
     id: root
@@ -14,6 +16,13 @@ Item {
 
     readonly property real listH: Math.max(96, Math.min(380, listCol.implicitHeight))
     property real now: Date.now()
+    // the groups opened with "N more" (by app key); closed again when the panel closes
+    property var openGroups: ({})
+    function toggleGroup(key) {
+        const o = Object.assign({}, openGroups);
+        o[key] = !o[key];
+        openGroups = o;
+    }
 
     implicitWidth: 470
     implicitHeight: header.height + 14 + 1 + 14 + listH
@@ -21,6 +30,8 @@ Item {
     onVisibleChanged: if (visible) {
         Notifs.markSeen();
         now = Date.now();
+    } else {
+        openGroups = {};
     }
     // keep the "5m" ages fresh while it shows
     Timer {
@@ -83,34 +94,108 @@ Item {
         Column {
             id: listCol
             width: parent.width
-            spacing: 8
+            spacing: 14
 
+            // one group per app: its name and count over its newest card; the rest
+            // fold into a stack underneath until "N more" opens them
             Repeater {
-                model: Notifs.list
-                delegate: Rectangle {
-                    id: cardBox
+                model: Notifs.groups
+                delegate: Column {
+                    id: group
                     required property var modelData
-                    readonly property bool hasDefault: Notifs.defaultAction(modelData) !== null
+                    readonly property int more: modelData.items.length - 1
+                    readonly property bool open: root.openGroups[modelData.key] === true && more > 0
                     width: listCol.width
-                    height: card.implicitHeight + 24
-                    // concentric with the picture: its radius plus the 12 px gap
-                    radius: card.x + card.faceSize / 2
-                    color: Appearance.m3.surfaceContainer
-                    // a click runs its default action (the app takes you to what it was about)
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: cardBox.hasDefault
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Notifs.activate(cardBox.modelData)
+                    spacing: 6
+
+                    // the app, how many, and the group's own controls
+                    Item {
+                        width: parent.width
+                        height: 24
+                        Caps {
+                            x: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - controls.width - 18
+                            elide: Text.ElideRight
+                            text: group.modelData.appName + (group.more > 0 ? "  ·  " + (group.more + 1) : "")
+                        }
+                        Row {
+                            id: controls
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+                            TextPill {
+                                visible: group.more > 0
+                                height: 24
+                                text: group.open ? "Show less" : group.more + " more"
+                                onClicked: root.toggleGroup(group.modelData.key)
+                            }
+                            CircleButton {
+                                size: 24
+                                code: 0xF0156 // close
+                                onClicked: Notifs.dismissGroup(group.modelData)
+                            }
+                        }
                     }
-                    NotifCard {
-                        id: card
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
-                        notification: parent.modelData
-                        now: root.now
-                        expanded: true
+
+                    // the cards: the newest, or all of them once open
+                    Item {
+                        width: parent.width
+                        // a closed group with more under it shows the edges of a pile
+                        height: cards.implicitHeight + (!group.open && group.more > 0 ? Math.min(group.more, 2) * 5 : 0)
+                        Behavior on height { Anim {} }
+
+                        Repeater {
+                            model: !group.open && group.more > 0 ? Math.min(group.more, 2) : 0
+                            Rectangle {
+                                required property int index
+                                z: -1 - index
+                                x: 12 * (index + 1)
+                                width: parent.width - 24 * (index + 1)
+                                y: cards.implicitHeight - height + 5 * (index + 1)
+                                height: 30
+                                radius: 15
+                                color: index === 0 ? Appearance.m3.surfaceContainerLow : Appearance.m3.surfaceContainerLowest
+                                border.width: 1
+                                border.color: Appearance.m3.surfaceContainerHigh
+                            }
+                        }
+
+                        Column {
+                            id: cards
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: group.open ? group.modelData.items : group.modelData.items.slice(0, 1)
+                                delegate: Rectangle {
+                                    id: cardBox
+                                    required property var modelData
+                                    readonly property bool hasDefault: Notifs.defaultAction(modelData) !== null
+                                    width: cards.width
+                                    height: card.implicitHeight + 24
+                                    // concentric with the picture: its radius plus the 12 px gap
+                                    radius: card.x + card.faceSize / 2
+                                    color: Appearance.m3.surfaceContainer
+                                    // a click runs its default action (the app takes you to what it was about)
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: cardBox.hasDefault
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Notifs.activate(cardBox.modelData)
+                                    }
+                                    NotifCard {
+                                        id: card
+                                        x: 12
+                                        y: 12
+                                        width: parent.width - 24
+                                        notification: parent.modelData
+                                        now: root.now
+                                        expanded: true
+                                        showApp: false
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -20,7 +20,7 @@ Item {
     Image {
         id: wall
         anchors.fill: parent
-        source: Wallpapers.current ? "file://" + Wallpapers.current.split("/").map(encodeURIComponent).join("/") : ""
+        source: Wallpapers.toUrl(Wallpapers.currentStill)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: false

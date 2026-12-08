@@ -14,7 +14,7 @@ req=$(perl -MJSON::PP -e '
     local $/; my $d = eval { JSON::PP->new->decode(<STDIN>) } or exit 1;
     sub cut { my $v = shift; if (ref $v eq "HASH") { return { map { $_ => cut($v->{$_}) } keys %$v } }
               if (ref $v eq "ARRAY") { return [ map { cut($_) } @$v[0 .. ($#$v < 20 ? $#$v : 19)] ] }
-              return defined $v && length($v) > 4000 ? substr($v, 0, 4000) . "…" : $v }
+              return defined $v && length($v) > 4000 ? substr($v, 0, 4000) . "\x{2026}" : $v }
     print JSON::PP->new->encode({ id => $ARGV[0], session => $d->{session_id} // "", tool => $d->{tool_name} // "",
         input => cut($d->{tool_input} // {}), cwd => $d->{cwd} // "" });
 ' "$id") || exit 0

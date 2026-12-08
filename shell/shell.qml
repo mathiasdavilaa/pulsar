@@ -20,7 +20,7 @@ ShellRoot {
     Binding {
         target: Appearance
         property: "wallpaper"
-        value: Wallpapers.current
+        value: Wallpapers.currentStill // (a video wallpaper: its still)
     }
 
     Variants {

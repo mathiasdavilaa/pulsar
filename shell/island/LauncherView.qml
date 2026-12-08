@@ -8,8 +8,9 @@ import qs.services
 // App launcher: the notch turns into a search pill over a list of apps. Type to
 // filter (services/Launcher.qml ranks them; an empty search shows the most used),
 // ↑/↓ or Tab to move (one lit highlight glides between rows), Enter or a click
-// to launch, Esc to close. The pointer only clicks: hovering never moves the
-// selection. Right-click an app for a small menu: launch, hide
+// to launch, Esc to close. The pointer selects the row it moves over, until a key
+// is pressed: then only the keyboard moves the selection, until the pointer really
+// moves again (rows scrolling under a still pointer don't count). Right-click an app for a small menu: launch, hide
 // (Settings → Launcher lists hidden apps to bring back) and rename, which gives
 // it an alias in the launcher.
 Item {
@@ -90,6 +91,8 @@ Item {
     function reset() {
         closeMenu();
         armed = "";
+        pointerActive = false; // a pointer resting where the launcher opens isn't a move
+        lastPointer = Qt.point(-1, -1);
         search.text = ShellState.launcherQuery;
         ShellState.launcherQuery = "";
         list.currentIndex = 0;
@@ -140,6 +143,33 @@ Item {
             list.jumpTo(y);
             holding = false;
         });
+    }
+
+    // ---- the pointer: it selects what it's over, but only while it's the one in use ----
+    // A key press hands the selection to the keyboard; the pointer takes it back only
+    // by really moving (its position on screen changes: rows sliding under a still
+    // pointer, from the wheel or the arrows' scrolling, don't count).
+    property bool pointerActive: false
+    property point lastPointer: Qt.point(-1, -1)
+    property bool hoverPick: false // a hover made this row current: don't scroll to it
+    // a pointer move over something; true when it's a real move (and the pointer now leads)
+    function pointerMoved(item, x, y) {
+        const g = item.mapToGlobal(x, y);
+        if (g.x === lastPointer.x && g.y === lastPointer.y)
+            return pointerActive;
+        const first = lastPointer.x < 0;
+        lastPointer = g;
+        if (!first) // (the launcher opening under a still pointer isn't a move)
+            pointerActive = true;
+        return pointerActive;
+    }
+    function hoverRow(i) {
+        if (menuOpen || i === list.currentIndex && !answerLit)
+            return;
+        answerSelected = false;
+        hoverPick = true;
+        list.currentIndex = i;
+        hoverPick = false;
     }
 
     function launch(i) {
@@ -215,6 +245,7 @@ Item {
             }
 
             Keys.onPressed: event => {
+                root.pointerActive = false; // the keyboard leads now
                 // with the menu open, Esc closes it and Enter launches its app
                 if (root.menuOpen) {
                     if (event.key === Qt.Key_Escape)
@@ -327,6 +358,10 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.runAnswer()
+        onPositionChanged: mouse => {
+            if (root.pointerMoved(answerCard, mouse.x, mouse.y) && !root.menuOpen)
+                root.answerSelected = true;
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -482,7 +517,7 @@ Item {
         onGlidingChanged: if (gliding) kick()
         // keep the selected row in view while arrowing through
         onCurrentIndexChanged: {
-            if (root.holding)
+            if (root.holding || root.hoverPick)
                 return;
             const top = currentIndex * root.rowH;
             if (top < aimY)
@@ -538,6 +573,11 @@ Item {
             Behavior on height { NumberAnimation { duration: Motion.reduceMotion ? 0 : 260; easing.type: Easing.InOutCubic } }
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            // the pointer in use selects the row it's over
+            onPositionChanged: mouse => {
+                if (root.pointerMoved(row, mouse.x, mouse.y) && !row.folding)
+                    root.hoverRow(index);
+            }
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) {
                     if (row.isCmd)

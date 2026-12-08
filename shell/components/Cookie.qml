@@ -1,10 +1,14 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.config
+import "nixflake.js" as Nix
 
 // Material 3 Expressive "cookie": a circle with a scalloped edge. Filled with
-// `color`, or with `fill` (any texture-providing Item, e.g. a hidden Image the
-// same size as the cookie: the media pill's album art).
+// `color`, or with `fill` (any texture-providing Item, e.g. a hidden Image: the
+// media pill's album art). The fill is centred and scaled to cover the cookie: the
+// shape alone would draw the texture at its natural size from its top-left corner
+// (a 192×96 cover in an 18 px pill showed only a zoomed-in corner).
+// With Settings.nixosCookies (an easter egg) every cookie is the NixOS snowflake.
 Shape {
     id: root
 
@@ -13,8 +17,18 @@ Shape {
     property color color: Appearance.m3.primary
     property Item fill: null
 
+    // the fill's natural size (an Image's loaded size), and how to cover the cookie with it
+    readonly property real fillW: fill ? (fill.implicitWidth || fill.width) : 0
+    readonly property real fillH: fill ? (fill.implicitHeight || fill.height) : 0
+    readonly property real fillScale: fillW > 0 && fillH > 0 ? Math.max(width / fillW, height / fillH) : 1
+
     preferredRendererType: Shape.CurveRenderer
     Behavior on color { ColorAnimation { duration: Motion.fade } }
+
+    readonly property bool nix: Settings.nixosCookies
+    readonly property var outlines: nix
+        ? Nix.polygons(width / 2, height / 2, Math.min(width, height) / 2).map(p => p.map(([x, y]) => Qt.point(x, y)))
+        : [points]
 
     readonly property var points: {
         const pts = [];
@@ -32,9 +46,11 @@ Shape {
     ShapePath {
         fillColor: root.fill ? "transparent" : root.color
         fillItem: root.fill
+        fillTransform: PlanarTransform.fromAffineMatrix(root.fillScale, 0, 0, root.fillScale,
+            (root.width - root.fillW * root.fillScale) / 2, (root.height - root.fillH * root.fillScale) / 2)
         strokeWidth: -1
-        PathPolyline {
-            path: root.points
+        PathMultiline {
+            paths: root.outlines
         }
     }
 }
