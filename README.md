@@ -122,7 +122,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Power | the laptop battery (gauge, size, health, rate, time), every device battery as its own gauge (red when low), the power profile as three tiles |
 | Clock | the time with seconds, a countdown **timer** and a **stopwatch** with laps |
 | Reminders | reminders per day; give one a time and you get notified |
-| Notifications | everything still around, grouped by app: each app's newest on top of a small pile, "N more" to open the rest, × to clear the app; actions, dismiss, clear all |
+| Notifications | everything still around, grouped by app in piles like a phone's: click a pile to fan it out, "Show less" to stack it again, × to clear the app; actions, dismiss, clear all |
 | Agents | your coding agent's plan usage and limits |
 | Wallpaper | pick a wallpaper from a folder (videos too, when that's on); double-click the desktop to open it |
 | Session | the screensaver, the lock screen, suspend, log out, restart and shut down (the last three ask for a second click) |

@@ -5,10 +5,11 @@ import qs.components
 import qs.services
 
 // Notifications panel: everything still around, grouped by app (the app with the
-// newest first), each group showing its newest card over a small pile until "N more"
-// opens it, with × for the whole group; each card has its actions and ×; Clear all
-// in the header. Opening it marks them seen. (Focus mode,
-// toggled from the dashboard, keeps them from popping up.)
+// newest first), each group a pile like a phone's: the newest on top, the next ones
+// tucked behind it; a click on the pile fans it out ("Show less" stacks it again),
+// with × for the whole group; each card has its actions and ×; Clear all in the
+// header. Opening it marks them seen. (Focus mode, toggled from the dashboard, keeps
+// them from popping up.)
 Item {
     id: root
 
@@ -16,7 +17,7 @@ Item {
 
     readonly property real listH: Math.max(96, Math.min(380, listCol.implicitHeight))
     property real now: Date.now()
-    // the groups opened with "N more" (by app key); closed again when the panel closes
+    // the groups opened by a click on their pile (by app key); closed again when the panel closes
     property var openGroups: ({})
     function toggleGroup(key) {
         const o = Object.assign({}, openGroups);
@@ -97,7 +98,7 @@ Item {
             spacing: 14
 
             // one group per app: its name and count over its newest card; the rest
-            // fold into a stack underneath until "N more" opens them
+            // tucked behind it until a click on the pile opens them
             Repeater {
                 model: Notifs.groups
                 delegate: Column {
@@ -125,9 +126,9 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 6
                             TextPill {
-                                visible: group.more > 0
+                                visible: group.open // (a click on the pile opens it)
                                 height: 24
-                                text: group.open ? "Show less" : group.more + " more"
+                                text: "Show less"
                                 onClicked: root.toggleGroup(group.modelData.key)
                             }
                             CircleButton {
@@ -138,61 +139,91 @@ Item {
                         }
                     }
 
-                    // the cards: the newest, or all of them once open
+                    // the cards, as a phone stacks them: closed, the newest on top and the
+                    // next two tucked behind it (a little smaller, their bottom edges
+                    // showing); a click on the pile fans them out one under another
                     Item {
+                        id: stack
                         width: parent.width
-                        // a closed group with more under it shows the edges of a pile
-                        height: cards.implicitHeight + (!group.open && group.more > 0 ? Math.min(group.more, 2) * 5 : 0)
+                        // each card's height, by index (they differ: one or more lines)
+                        property var heights: []
+                        function setHeight(i, h) {
+                            const a = heights.slice();
+                            a[i] = h;
+                            heights = a;
+                        }
+                        // where card i sits once open: under the ones before it
+                        function openY(i) {
+                            let y = 0;
+                            for (let k = 0; k < i; k++)
+                                y += (heights[k] ?? 0) + 6;
+                            return y;
+                        }
+                        readonly property real firstH: heights[0] ?? 0
+                        height: group.open ? openY(group.modelData.items.length) - 6
+                            : firstH + Math.min(group.more, 2) * 6
                         Behavior on height { Anim {} }
 
                         Repeater {
-                            model: !group.open && group.more > 0 ? Math.min(group.more, 2) : 0
-                            Rectangle {
+                            model: group.modelData.items.length
+                            delegate: Rectangle {
+                                id: cardBox
                                 required property int index
-                                z: -1 - index
-                                x: 12 * (index + 1)
-                                width: parent.width - 24 * (index + 1)
-                                y: cards.implicitHeight - height + 5 * (index + 1)
-                                height: 30
-                                radius: 15
-                                color: index === 0 ? Appearance.m3.surfaceContainerLow : Appearance.m3.surfaceContainerLowest
-                                border.width: 1
-                                border.color: Appearance.m3.surfaceContainerHigh
-                            }
-                        }
+                                readonly property var note: group.modelData.items[index]
+                                readonly property bool hasDefault: note ? Notifs.defaultAction(note) !== null : false
+                                // closed: behind the first, depth 1 and 2 (deeper ones hide)
+                                readonly property int depth: Math.min(index, 3)
+                                readonly property bool tucked: !group.open && index > 0
 
-                        Column {
-                            id: cards
-                            width: parent.width
-                            spacing: 6
-                            Repeater {
-                                model: group.open ? group.modelData.items : group.modelData.items.slice(0, 1)
-                                delegate: Rectangle {
-                                    id: cardBox
-                                    required property var modelData
-                                    readonly property bool hasDefault: Notifs.defaultAction(modelData) !== null
-                                    width: cards.width
-                                    height: card.implicitHeight + 24
-                                    // concentric with the picture: its radius plus the 12 px gap
-                                    radius: card.x + card.faceSize / 2
-                                    color: Appearance.m3.surfaceContainer
-                                    // a click runs its default action (the app takes you to what it was about)
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        enabled: cardBox.hasDefault
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: Notifs.activate(cardBox.modelData)
+                                width: stack.width
+                                height: card.implicitHeight + 24
+                                onHeightChanged: stack.setHeight(index, height)
+                                Component.onCompleted: stack.setHeight(index, height)
+                                z: -index
+                                // closed, its bottom edge peeks 6 px below the one in front
+                                y: tucked ? stack.firstH - height + depth * 6 : stack.openY(index)
+                                scale: tucked ? 1 - depth * 0.05 : 1
+                                transformOrigin: Item.Bottom
+                                opacity: tucked && index > 2 ? 0 : 1
+                                Behavior on y { Anim {} }
+                                Behavior on scale { Anim {} }
+                                Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+
+                                // concentric with the picture: its radius plus the 12 px gap
+                                radius: card.x + card.faceSize / 2
+                                // the ones behind are a shade darker, like a real pile
+                                color: tucked ? (depth === 1 ? Appearance.m3.surfaceContainerLow : Appearance.m3.surfaceContainerLowest) : Appearance.m3.surfaceContainer
+                                border.width: tucked ? 1 : 0
+                                border.color: Appearance.m3.surfaceContainerHigh
+                                Behavior on color { ColorAnimation { duration: Motion.fade } }
+
+                                // a closed pile opens on a click anywhere on it; an open card
+                                // runs its default action (the app takes you to what it was about)
+                                MouseArea {
+                                    anchors.fill: parent
+                                    readonly property bool opens: !group.open && group.more > 0
+                                    enabled: opens || cardBox.hasDefault
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (opens)
+                                            root.toggleGroup(group.modelData.key);
+                                        else
+                                            Notifs.activate(cardBox.note);
                                     }
-                                    NotifCard {
-                                        id: card
-                                        x: 12
-                                        y: 12
-                                        width: parent.width - 24
-                                        notification: parent.modelData
-                                        now: root.now
-                                        expanded: true
-                                        showApp: false
-                                    }
+                                }
+                                NotifCard {
+                                    id: card
+                                    x: 12
+                                    y: 12
+                                    width: parent.width - 24
+                                    notification: cardBox.note
+                                    now: root.now
+                                    expanded: true
+                                    showApp: false
+                                    // the cards behind show only their edge: nothing to read or press
+                                    opacity: cardBox.tucked ? 0 : 1
+                                    enabled: !cardBox.tucked
+                                    Behavior on opacity { NumberAnimation { duration: Motion.fade } }
                                 }
                             }
                         }
