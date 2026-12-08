@@ -36,7 +36,12 @@ Item {
     implicitWidth: 760
     implicitHeight: 500
 
-    onPageChanged: flick.contentY = 0
+    onPageChanged: {
+        flick.contentY = 0;
+        // signed in elsewhere meanwhile (another copy, a terminal): find out
+        if (page === "media" && !Spotify.connected && !Spotify.signingIn)
+            Spotify.refreshProfile();
+    }
     onVisibleChanged: if (!visible) {
         page = "general";
         wsOutput = output;
@@ -568,7 +573,9 @@ Item {
                     SRow {
                         visible: Spotify.connected
                         title: Spotify.profile?.name ?? ""
-                        hint: (Spotify.premium ? "Premium" : "Free") + " account" + (Spotify.premium ? " · playlists and the queue can play from Pulsar" : " · Spotify lets only Premium start music from other apps")
+                        hint: !Spotify.profile?.product ? "Checking the plan…"
+                            : Spotify.premium ? "Premium account · playlists and the queue can play from Pulsar"
+                            : "Free account · Spotify lets only Premium start music from other apps"
                         PillButton {
                             label: "Sign out"
                             onClicked: Spotify.signOut()

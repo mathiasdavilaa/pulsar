@@ -4,7 +4,7 @@
 # user's own Spotify app (developer.spotify.com/dashboard).
 #   spotify.sh login  <client-id> <token-file>   sign in: opens the browser, listens on
 #                                                127.0.0.1:8974 for the way back (only
-#                                                while signing in, 3 min at most), saves
+#                                                while signing in, 5 min at most), saves
 #                                                the tokens; prints {"ok":true} or {"error":…}
 #   spotify.sh api    <token-file> <METHOD> <path> [json body]
 #                                                calls https://api.spotify.com<path>,
@@ -31,7 +31,7 @@ login | api) ;;
     ;;
 esac
 
-exec perl -MJSON::PP -MDigest::SHA=sha256 -MMIME::Base64 -MIO::Socket::INET -e '
+exec perl -MJSON::PP -MDigest::SHA=sha256 -MMIME::Base64 -MIO::Socket::INET -MIPC::Open2 -e '
 use strict; use warnings;
 my $port = 8974;
 my $redirect = "http://127.0.0.1:$port/callback";
@@ -46,17 +46,21 @@ sub dec { my $s = shift; $s =~ tr/+/ /; $s =~ s/%([0-9A-Fa-f]{2})/chr hex $1/ge;
 sub form { my %f = @_; join "&", map { "$_=" . enc($f{$_}) } sort keys %f }
 
 # a POST of form data to the token endpoint, the data on stdin
+# curl with $input on its stdin (a real pipe: an in-memory handle never reaches
+# another program), its output back
+sub curl_with {
+    my ($input, @args) = @_;
+    my $pid = IPC::Open2::open2(my $out, my $in, "curl", "-sS", "--max-time", "20", @args);
+    print $in $input; close $in;
+    local $/; my $r = <$out> // ""; close $out;
+    waitpid $pid, 0;
+    return $r;
+}
 sub token_post {
     my ($body) = @_;
-    my $pid = open(my $c, "-|") // die "cannot fork\n";
-    if (!$pid) {
-        open STDIN, "<", \$body or die;
-        exec "curl", "-sS", "--max-time", "20", "-X", "POST", "https://accounts.spotify.com/api/token",
-            "-H", "Content-Type: application/x-www-form-urlencoded", "--data-binary", "\@-";
-        exit 127;
-    }
-    local $/; my $r = <$c>; close $c;
-    return eval { $json->decode($r // "") };
+    my $r = curl_with($body, "-X", "POST", "https://accounts.spotify.com/api/token",
+        "-H", "Content-Type: application/x-www-form-urlencoded", "--data-binary", "\@-");
+    return eval { $json->decode($r) };
 }
 sub save {
     my ($file, $t) = @_;
@@ -81,8 +85,8 @@ if ($cmd eq "login") {
         scope => $scopes, redirect_uri => $redirect, code_challenge_method => "S256", code_challenge => $challenge, state => $state);
     if ($ENV{PULSAR_SPOTIFY_NO_BROWSER}) { print STDERR "$url\n" }
     elsif (!fork) { open STDOUT, ">", "/dev/null"; open STDERR, ">", "/dev/null"; exec "xdg-open", $url; exit 0 }
-    local $SIG{ALRM} = sub { out({ error => "timed out waiting for the browser" }, 1) };
-    alarm 180;
+    local $SIG{ALRM} = sub { out({ error => "Timed out after 5 minutes: press Sign in again and finish in the browser" }, 1) };
+    alarm 300;
     while (my $c = $srv->accept) {
         my $line = <$c> // "";
         while (my $h = <$c>) { last if $h =~ /^\r?\n$/ }
@@ -121,15 +125,9 @@ if ($cmd eq "api") {
     $refresh->() if ($t->{expires_at} // 0) < time + 60;
     my $call = sub {
         my $cfg = "header = \"Authorization: Bearer $t->{access_token}\"\n";
-        my $pid = open(my $c, "-|") // die "cannot fork\n";
-        if (!$pid) {
-            open STDIN, "<", \$cfg or die;
-            exec "curl", "-sS", "--max-time", "20", "-K", "-", "-X", $method, "-w", "\n%{http_code}",
-                (defined $body && $body ne "" ? ("-H", "Content-Type: application/json", "--data-binary", $body) : ($method ne "GET" ? ("-H", "Content-Length: 0") : ())),
-                "https://api.spotify.com$path";
-            exit 127;
-        }
-        local $/; my $r = <$c> // ""; close $c;
+        my $r = curl_with($cfg, "-K", "-", "-X", $method, "-w", "\n%{http_code}",
+            (defined $body && $body ne "" ? ("-H", "Content-Type: application/json", "--data-binary", $body) : ($method ne "GET" ? ("-H", "Content-Length: 0") : ())),
+            "https://api.spotify.com$path");
         my ($resp, $code) = $r =~ /\A(.*)\n(\d{3})\z/s ? ($1, $2) : ($r, "000");
         return ($code, $resp);
     };

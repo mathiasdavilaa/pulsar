@@ -16,7 +16,7 @@ Singleton {
     id: root
 
     readonly property string clientId: Settings.spotifyClientId.trim()
-    readonly property string tokenFile: Quickshell.statePath("spotify.json")
+    property string tokenFile: Quickshell.statePath("spotify.json") // (settable: tests point it at a real sign-in)
     readonly property string script: Quickshell.shellPath("assets/spotify.sh")
     // where Spotify sends the browser back after signing in (the app must list it)
     readonly property string redirectUri: "http://127.0.0.1:8974/callback"
@@ -56,11 +56,30 @@ Singleton {
                     product: me.product ?? "", country: me.country ?? ""
                 };
                 error = "";
+                if (!me.product)
+                    detectPlan();
             } else {
                 profile = null;
                 if (code !== 401)
                     error = code === 0 ? "Couldn't reach Spotify" : "Spotify answered " + code;
             }
+        });
+    }
+
+    // Premium or not, when /v1/me won't say (Spotify leaves `product` out for apps in
+    // development mode, which every user's own app is): ask for something only
+    // Premium may do that changes nothing, setting repeat to the state it's already
+    // in. Free gets 403 PREMIUM_REQUIRED; Premium gets 2xx, or 404 with nothing
+    // playing anywhere.
+    function detectPlan() {
+        get("/v1/me/player", (code, player) => {
+            const state = code === 200 && player?.repeat_state ? player.repeat_state : "off";
+            call("PUT", "/v1/me/player/repeat?state=" + state, null, (c, data) => {
+                const product = c === 403 && String(data?.error?.reason ?? data?.error?.message ?? "").toUpperCase().includes("PREMIUM") ? "free"
+                    : (c >= 200 && c < 300) || c === 404 ? "premium" : "";
+                if (profile && product)
+                    profile = Object.assign({}, profile, { product: product });
+            });
         });
     }
 

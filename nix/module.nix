@@ -72,6 +72,15 @@ in
       partOf = [ "graphical-session.target" ];
       after = [ "graphical-session.target" ];
       wantedBy = [ "graphical-session.target" ];
+      # the user's own programs too, not only the unit's default PATH: links the shell
+      # opens (xdg-open → the browser, the Spotify sign-in), apps it starts by name
+      # (systemd expands %u and %h in the unit's PATH)
+      path = [
+        "/run/wrappers"
+        "%h/.nix-profile"
+        "/etc/profiles/per-user/%u"
+        "/run/current-system/sw"
+      ];
       serviceConfig = {
         ExecStart = "${cfg.package}/bin/pulsar run";
         Restart = "on-failure";
