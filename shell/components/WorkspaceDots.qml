@@ -48,17 +48,22 @@ Item {
         onWheel: wheel => Niri.focusWorkspaceRelative(root.output, wheel.angleDelta.y > 0 ? -1 : 1)
     }
 
-    // the window onto the row
+    // the window onto the row, a little wider than the slots: the cookie is larger
+    // than a slot in the notch (16 on 14 px), and on the first workspace the clip cut
+    // its left edge (the scallops turning made it flicker); the dots beyond an edge
+    // sit further in than this margin, so they stay hidden
+    readonly property int bleed: Math.ceil(Math.max(0, cookieSize - slot) / 2) + 2
     Item {
         id: track
-        width: root.shown * root.slot
+        x: -root.bleed
+        width: root.shown * root.slot + root.bleed * 2
         height: parent.height
         clip: true
 
         // the whole row, slid so `first` is at the left edge
         Item {
             id: strip
-            x: -root.first * root.slot
+            x: root.bleed - root.first * root.slot
             width: root.list.length * root.slot
             height: parent.height
             Behavior on x { Anim {} }

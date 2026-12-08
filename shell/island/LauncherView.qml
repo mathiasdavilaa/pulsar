@@ -463,21 +463,35 @@ Item {
         readonly property real glideRate: 16 // per second: ~95 % of the way in 190 ms
         readonly property real maxY: Math.max(0, contentHeight - height)
         property real aimY: 0
-        function scrollTo(y) {
+        // The wheel glides on a critically damped spring instead (`springy`): it keeps
+        // its velocity, so notch after notch the list speeds up and eases out in one
+        // motion. With the plain smoothing each notch restarted at full speed and
+        // slowed to almost nothing before the next (little hops).
+        property bool springy: false
+        property real vel: 0 // px/s, the spring's
+        readonly property real springW: 12 // rad/s: settles ~0.35 s after the last notch; the speed ripples ~7 % between notches (18 rippled ~18 %, the plain smoothing ~45 %)
+        function scrollTo(y, wheel) {
+            springy = wheel === true;
+            if (!springy)
+                vel = 0;
             aimY = Math.max(0, Math.min(maxY, y));
-            if (Motion.reduceMotion)
+            if (Motion.reduceMotion) {
                 contentY = aimY;
+                vel = 0;
+            }
             kick();
         }
         // straight there, no glide (opening, restoring after a hide, touchpads)
         function jumpTo(y) {
+            springy = false;
+            vel = 0;
             aimY = Math.max(0, Math.min(maxY, y));
             contentY = aimY;
         }
         onMaxYChanged: if (aimY > maxY) jumpTo(maxY)
 
         // the frame loop: runs while the list or the highlight is still on its way
-        readonly property bool gliding: Math.abs(contentY - aimY) > 0.25
+        readonly property bool gliding: Math.abs(contentY - aimY) > 0.25 || Math.abs(vel) > 2
             || (highlightItem !== null && Math.abs(highlightItem.shownY - highlightItem.targetY) > 0.25)
         property real lastFrame: 0
         property real frameDt: 1 / 144 // seconds, smoothed (Date.now is only ms-precise)
@@ -495,8 +509,24 @@ Item {
             lastFrame = now;
             const k = 1 - Math.exp(-(lastFrame > 0 ? frameDt : 1 / 144) * glideRate);
             const d = aimY - contentY;
-            if (Math.abs(d) > 0.25)
+            if (springy) {
+                // semi-implicit Euler on x'' = w²(aim − x) − 2w·x' (critical damping)
+                const dt = frameDt;
+                vel += (springW * springW * d - 2 * springW * vel) * dt;
+                const free = contentY + vel * dt;
+                const y = Math.max(0, Math.min(maxY, free));
+                if (y !== free)
+                    vel = 0; // (it hit an end)
+                if (Math.abs(aimY - y) < 0.5 && Math.abs(vel) < 2) {
+                    contentY = aimY;
+                    vel = 0;
+                    springy = false;
+                } else {
+                    contentY = y;
+                }
+            } else if (Math.abs(d) > 0.25) {
                 contentY = Math.abs(d) < 0.5 ? aimY : contentY + d * k;
+            }
             const h = highlightItem;
             if (h) {
                 const e = h.targetY - h.shownY;
@@ -544,8 +574,8 @@ Item {
                     root.hoverRow(i);
             }
         }
-        // the mouse wheel: a notch is one row, gliding there like the arrows do (the
-        // user's wish: weighty, not free-flowing). Its steps add up (a high-resolution
+        // the mouse wheel: a notch is one row, gliding on the spring (the user's wish:
+        // weighty, but one fluid motion across notches). Its steps add up (a high-resolution
         // wheel sends fractions of a notch) and land on row boundaries.
         property real wheelAcc: 0
         WheelHandler {
@@ -557,7 +587,7 @@ Item {
                 if (steps === 0)
                     return;
                 list.wheelAcc -= steps * 120;
-                list.scrollTo((Math.round(list.aimY / root.rowH) - steps) * root.rowH);
+                list.scrollTo((Math.round(list.aimY / root.rowH) - steps) * root.rowH, true);
             }
         }
         // a touchpad's pixel deltas are already smooth: they move it directly
