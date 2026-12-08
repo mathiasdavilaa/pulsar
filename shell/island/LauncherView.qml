@@ -155,7 +155,8 @@ Item {
     // a pointer move over something; true when it's a real move (and the pointer now leads)
     function pointerMoved(item, x, y) {
         const g = item.mapToGlobal(x, y);
-        if (g.x === lastPointer.x && g.y === lastPointer.y)
+        // (a few pixels of slack: a hand resting on the mouse isn't a move)
+        if (Math.abs(g.x - lastPointer.x) < 3 && Math.abs(g.y - lastPointer.y) < 3)
             return pointerActive;
         const first = lastPointer.x < 0;
         lastPointer = g;
@@ -527,6 +528,24 @@ Item {
         }
         // the wheel: a notch is a row and a half, eased; a touchpad's pixel deltas
         // are already smooth, so they move it directly
+        // the pointer in use selects the row it's over. Measured on the list itself,
+        // which stays put while its content scrolls: rows gliding under a still
+        // pointer send hover events from a frame behind, which measured on a row
+        // looked like a move and yanked the keyboard's selection to the pointer.
+        HoverHandler {
+            id: listHover
+            onPointChanged: {
+                // (in window coordinates, so whatever the handler is attached to, scrolling
+                // never shows up as a move)
+                const p = list.mapFromItem(null, point.scenePosition.x, point.scenePosition.y);
+                if (!root.pointerMoved(list, p.x, p.y))
+                    return;
+                const i = list.indexAt(p.x, p.y + list.contentY);
+                const e = root.results[i] ?? null;
+                if (i >= 0 && !(root.leaving && e && e.id === root.leaving.id))
+                    root.hoverRow(i);
+            }
+        }
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
@@ -574,10 +593,6 @@ Item {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             // the pointer in use selects the row it's over
-            onPositionChanged: mouse => {
-                if (root.pointerMoved(row, mouse.x, mouse.y) && !row.folding)
-                    root.hoverRow(index);
-            }
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) {
                     if (row.isCmd)
