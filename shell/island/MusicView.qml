@@ -112,7 +112,7 @@ Item {
                     onClicked: root.tab = modelData.key
                     Rectangle {
                         anchors.fill: parent
-                        radius: height / 2
+                        radius: Appearance.round(height)
                         color: tabPill.current ? Appearance.m3.primary
                             : tabPill.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                         Behavior on color { ColorAnimation { duration: Motion.fade } }
@@ -147,8 +147,11 @@ Item {
                 id: card
                 width: col.width - root.sideW - 12
                 height: root.bodyH
-                radius: 24
+                radius: Appearance.corner(24)
                 color: Appearance.m3.surfaceContainer
+                // a fine border, as Geist draws its cards
+                border.width: Appearance.geist ? 1 : 0
+                border.color: Appearance.m3.outlineVariant
                 clip: true
 
                 Loader {
@@ -166,8 +169,11 @@ Item {
             Rectangle {
                 width: root.sideW
                 height: root.bodyH
-                radius: 24
+                radius: Appearance.corner(24)
                 color: Appearance.m3.surfaceContainer
+                // a fine border, as Geist draws its cards
+                border.width: Appearance.geist ? 1 : 0
+                border.color: Appearance.m3.outlineVariant
 
                 Item {
                     id: bigCover
@@ -187,6 +193,7 @@ Item {
                     Cookie {
                         id: bigDisc
                         anchors.fill: parent
+                        squareInGeist: true
                         waves: 10
                         amplitude: 0.06
                         fill: bigArt.status === Image.Ready ? bigArt : null
@@ -194,9 +201,9 @@ Item {
                         opacity: Media.playing ? 1 : 0.6
                         scale: Media.playing ? 1 : 0.94
                         Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-                        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                        Behavior on scale { NumberAnimation { duration: 320; easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack } }
                         RotationAnimation on rotation {
-                            running: Media.playing && root.visible
+                            running: Media.playing && root.visible && !Appearance.geist
                             loops: Animation.Infinite
                             from: bigDisc.rotation
                             to: bigDisc.rotation + 360
@@ -259,8 +266,11 @@ Item {
         Rectangle {
             width: col.width
             height: 60
-            radius: 30
+            radius: Appearance.corner(30)
             color: Appearance.m3.surfaceContainer
+            // a fine border, as Geist draws its cards
+            border.width: Appearance.geist ? 1 : 0
+            border.color: Appearance.m3.outlineVariant
 
             Row {
                 id: buttons
@@ -465,7 +475,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: grid.cellWidth - 16
                     height: width
-                    radius: 18
+                    radius: Appearance.corner(18)
                     color: Appearance.m3.surfaceContainerHigh
                     scale: pl.containsMouse ? 1.04 : 1
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -602,7 +612,7 @@ Item {
                 id: box
                 width: parent.width
                 height: 40
-                radius: 20
+                radius: Appearance.corner(20)
                 color: Appearance.m3.surfaceContainerHigh
                 border.width: query.activeFocus ? 1 : 0
                 border.color: Appearance.m3.outline
@@ -677,7 +687,7 @@ Item {
         onClicked: if (Spotify.premium) Spotify.play(track.uri)
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Appearance.round(height)
             color: tr.containsMouse ? Appearance.m3.surfaceContainerHigh : "transparent"
             Behavior on color { ColorAnimation { duration: Motion.hover } }
         }
@@ -687,7 +697,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 36
             height: 36
-            radius: 18 // concentric with the row's round end
+            radius: Appearance.corner(18) // concentric with the row's round end
             color: Appearance.m3.surfaceContainerHighest
             Image {
                 anchors.fill: parent
@@ -758,7 +768,7 @@ Item {
             id: ccArt
             width: 112
             height: 112
-            radius: 18
+            radius: Appearance.corner(18)
             color: Appearance.m3.surfaceContainerHigh
             scale: cc.containsMouse ? 1.04 : 1
             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }

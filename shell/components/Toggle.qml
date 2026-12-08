@@ -15,8 +15,9 @@ MouseArea {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
-        color: root.checked ? Appearance.m3.primary : Appearance.m3.surfaceContainerHighest
+        radius: Appearance.round(height)
+        // (on: the accent; Geist lights it blue, its colour for what is on)
+        color: root.checked ? (Appearance.geist ? Appearance.geistBlue : Appearance.m3.primary) : Appearance.m3.surfaceContainerHighest
         Behavior on color { ColorAnimation { duration: Motion.fade } }
     }
     Rectangle {
@@ -26,7 +27,7 @@ MouseArea {
         width: size
         height: size
         radius: size / 2
-        color: root.checked ? Appearance.m3.primaryFg : Appearance.m3.outline
+        color: root.checked ? (Appearance.geist ? "#ffffff" : Appearance.m3.primaryFg) : Appearance.m3.outline
         Behavior on x { Anim {} }
         Behavior on size { Anim {} }
         Behavior on color { ColorAnimation { duration: Motion.fade } }

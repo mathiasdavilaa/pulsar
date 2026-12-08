@@ -85,7 +85,7 @@ SatellitePill {
             opacity: root.done ? 1 : 0
             scale: root.done ? 1 : 0.4
             Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 320; easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack } }
         }
     ]
 

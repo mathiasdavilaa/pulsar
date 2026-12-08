@@ -185,7 +185,7 @@ Item {
                     required property var modelData
                     width: recRow.implicitWidth + 16
                     height: 28
-                    radius: height / 2
+                    radius: Appearance.round(height)
                     color: Appearance.m3.surfaceContainerHigh
                     Row {
                         id: recRow
@@ -242,7 +242,7 @@ Item {
                             onClicked: if (app.a) app.a.muted = !app.a.muted
                             Rectangle {
                                 anchors.fill: parent
-                                radius: width / 2
+                                radius: Appearance.round(width)
                                 color: appBtn.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                             }
                             AppIcon {

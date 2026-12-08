@@ -102,7 +102,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 24
+                    radius: Appearance.corner(24)
                     bottomLeftRadius: tile.bottomLeft ? Appearance.island.innerRadius : 24
                     bottomRightRadius: tile.bottomRight ? Appearance.island.innerRadius : 24
                     color: tile.isArmed ? Appearance.m3.errorContainer
@@ -118,7 +118,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 40
                         height: 40
-                        radius: 20
+                        radius: Appearance.corner(20)
                         color: tile.isArmed ? Appearance.m3.error : tile.containsMouse ? Appearance.m3.primary : Appearance.m3.surfaceContainerHighest
                         Behavior on color { ColorAnimation { duration: Motion.fade } }
                         Icon {

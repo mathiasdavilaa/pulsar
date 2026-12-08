@@ -130,7 +130,7 @@ Item {
                             anchors.centerIn: parent
                             width: dot.containsMouse && !dot.active ? 8 : dot.edge ? 3 : 5
                             height: width
-                            radius: width / 2
+                            radius: Appearance.round(width)
                             opacity: dot.active ? 0 : 1
                             color: (dot.ws?.is_urgent ?? false) ? Appearance.m3.error
                                 : dot.occupied || dot.containsMouse ? Appearance.m3.surfaceVariantFg

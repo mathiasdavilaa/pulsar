@@ -37,7 +37,7 @@ Item {
         y: win.gap
         width: parent.width - win.gap * 2
         height: win.cell * win.rows + 8
-        radius: 22
+        radius: Appearance.corner(22)
         color: Appearance.m3.surfaceContainerLow
         clip: true
 
@@ -86,7 +86,7 @@ Item {
                     // frame: primary for the applied wallpaper, outline for keyboard selection
                     Rectangle {
                         anchors.fill: parent
-                        radius: 16
+                        radius: Appearance.corner(16)
                         color: tile.applied ? Appearance.m3.primary : "transparent"
                         border.width: tile.selected && !tile.applied ? 2 : 0
                         border.color: Appearance.m3.outline
@@ -121,7 +121,7 @@ Item {
                             anchors.margins: 6
                             width: 22
                             height: 22
-                            radius: 11
+                            radius: Appearance.corner(11)
                             color: Qt.alpha(Appearance.m3.surfaceContainerLowest, 0.75)
                             Icon {
                                 anchors.centerIn: parent
@@ -199,7 +199,7 @@ Item {
             anchors.right: count.left
             anchors.rightMargin: 10
             height: parent.height
-            radius: height / 2
+            radius: Appearance.round(height)
             color: Appearance.m3.surfaceContainerHigh
             border.width: pathField.activeFocus ? 2 : 0
             border.color: Appearance.m3.primary
@@ -267,7 +267,7 @@ Item {
             anchors.rightMargin: 10
             width: countText.implicitWidth + 32
             height: parent.height
-            radius: height / 2
+            radius: Appearance.round(height)
             color: Appearance.m3.surfaceContainerHigh
 
             StyledText {
@@ -290,7 +290,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
+                radius: Appearance.round(width)
                 color: close.containsMouse ? Qt.lighter(Appearance.m3.error, 1.08) : Appearance.m3.error
                 Behavior on color { ColorAnimation { duration: Motion.hover } }
             }

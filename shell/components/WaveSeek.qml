@@ -24,11 +24,12 @@ Item {
     readonly property real lineY: 9
     readonly property real playedW: Math.max(0, (width - 8) * shown)
 
-    property real amp: playing ? 2.6 : 0
+    // (Geist: a plain straight bar, no wave)
+    property real amp: playing && !Appearance.geist ? 2.6 : 0
     property real phase: 0
     Behavior on amp { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     NumberAnimation on phase {
-        running: seek.playing && seek.running
+        running: seek.playing && seek.running && !Appearance.geist
         loops: Animation.Infinite
         from: 0
         to: Math.PI * 2

@@ -27,7 +27,42 @@ Singleton {
 
     // ---- wallpaper -> seed -> scheme (only analyzed in the "matugen" theme, without matugen) ----
     property var seed: [55, 36, 250] // L, C, h fallback until the wallpaper is analyzed
-    readonly property var scheme: theme === "tracing" ? tracingScheme : (wallpaperPalette ?? Color.darkScheme(seed))
+    readonly property var scheme: geist ? geistScheme : theme === "tracing" ? tracingScheme : (wallpaperPalette ?? Color.darkScheme(seed))
+
+    // ---- the design style (Settings.designStyle; a trial of the identity lab) ----
+    // "pulsar": the shell's own shapes (pills, cookies, round cards).
+    // "geist":  Vercel's Geist Design System (vercel.com/geist): its dark grays, #ededed
+    //           text and primary, blue only for what's on, small corners (6–8 px on
+    //           controls, 12 at most on cards), circles instead of cookies, tighter
+    //           headings. Every corner in the shell goes through round()/corner(), so
+    //           "pulsar" gives exactly the numbers it always had.
+    readonly property string style: Settings.designStyle
+    readonly property bool geist: style === "geist"
+    // a pill's (or a circle's) radius for something `size` tall
+    function round(size) {
+        return geist ? Math.min(size / 2, size <= 28 ? 6 : 8) : size / 2;
+    }
+    // a card's radius, given the Pulsar one
+    function corner(r) {
+        return geist ? (r <= 3 ? r : Math.min(r, r >= 18 ? 12 : 8)) : r;
+    }
+    // Geist's dark palette (background-100/200, gray-100…1000, blue-700, red-900) on M3 roles
+    readonly property var geistScheme: ({
+            primary: "#ededed", onPrimary: "#0a0a0a",
+            primaryContainer: "#2e2e2e", onPrimaryContainer: "#ededed",
+            secondary: "#a1a1a1", onSecondary: "#0a0a0a",
+            secondaryContainer: "#292929", onSecondaryContainer: "#ededed",
+            tertiary: "#52a8ff", onTertiary: "#0a0a0a",
+            tertiaryContainer: "#0a2a4f", onTertiaryContainer: "#52a8ff",
+            error: "#ff6166", onError: "#0a0a0a",
+            errorContainer: Qt.alpha("#ff6166", 0.16), onErrorContainer: "#ff6166",
+            surface: "#0a0a0a", surfaceContainerLowest: "#000000",
+            surfaceContainerLow: "#0a0a0a", surfaceContainer: "#111111",
+            surfaceContainerHigh: "#1a1a1a", surfaceContainerHighest: "#1f1f1f",
+            onSurface: "#ededed", onSurfaceVariant: "#a1a1a1",
+            outline: "#8f8f8f", outlineVariant: "#2e2e2e"
+        })
+    readonly property color geistBlue: "#0070f3"
 
     // The wallpaper's palette as matugen made it for the desktop's apps too
     // (services/SystemColors.qml writes it; same roles, snake_case → camelCase), so the
@@ -156,7 +191,7 @@ Singleton {
     readonly property QtObject bar: QtObject {
         readonly property int height: Settings.notchHeight // body height, also the exclusive zone
         readonly property int flare: 16         // concave corners melting the surface into the edge
-        readonly property int radius: 22        // convex corner radius (notch/island)
+        readonly property int radius: root.geist ? 12 : 22 // convex corner radius (notch/island)
         readonly property int gap: 8            // distance from the edge in island mode
         readonly property int padding: 6        // inner horizontal padding
         readonly property int spacing: 6        // space between pill groups
@@ -168,9 +203,9 @@ Singleton {
     readonly property QtObject island: QtObject {
         readonly property int compactH: Settings.notchHeight
         readonly property int peekH: 76
-        readonly property int compactRadius: 14
-        readonly property int peekRadius: 24
-        readonly property int dashRadius: 32
+        readonly property int compactRadius: root.geist ? 10 : 14
+        readonly property int peekRadius: root.geist ? 14 : 24
+        readonly property int dashRadius: root.geist ? 20 : 32
         readonly property int pad: 14
         // a card in a bottom corner of the expanded island: concentric with the island's
         // corner (its radius minus the padding)

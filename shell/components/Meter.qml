@@ -8,7 +8,7 @@ Rectangle {
     property bool warn: false
 
     implicitHeight: 6
-    radius: height / 2
+    radius: Appearance.round(height)
     color: Appearance.m3.surfaceContainerHighest
 
     Rectangle {

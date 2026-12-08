@@ -96,7 +96,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
+                    radius: Appearance.round(height)
                     color: entry.selected ? Appearance.m3.primary
                         : entry.containsMouse ? Appearance.m3.surfaceContainerHigh : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.fade } }
@@ -152,7 +152,19 @@ Item {
                 subtitle: "How Pulsar looks and behaves"
                 Group {
                     title: "Look"
+                    // the design style: Pulsar's own shapes, or a trial of Vercel's Geist
                     SRow {
+                        title: "Design style"
+                        hint: Appearance.geist ? "Vercel's Geist: its grays, small corners, circles, blue for what's on" : "Pulsar's pills, cookies and round cards"
+                        Segmented {
+                            current: Settings.designStyle
+                            model: [{ key: "pulsar", label: "Pulsar" }, { key: "geist", label: "Geist" }]
+                            onPicked: k => Settings.designStyle = k
+                        }
+                    }
+                    SRow {
+                        enabled: !Appearance.geist
+                        opacity: enabled ? 1 : 0.4
                         title: "Colors"
                         hint: "Tracing's black, or matugen's palette from your wallpaper"
                         Segmented {
@@ -730,8 +742,11 @@ Item {
                 ClippingRectangle {
                     width: parent.width
                     height: width * 9 / 16 * 0.62
-                    radius: 27
+                    radius: Appearance.corner(27)
                     color: Appearance.m3.surfaceContainer
+                    // a fine border, as Geist draws its cards
+                    border.width: Appearance.geist ? 1 : 0
+                    border.color: Appearance.m3.outlineVariant
                     Image {
                         anchors.fill: parent
                         source: Wallpapers.toUrl(Wallpapers.currentStill)
@@ -1020,8 +1035,11 @@ Item {
             // concentric with every control: a row's control sits as far from the side as
             // from the row's top (computed), and 27 = a 34 px pill's 17 + its 10 px gap
             // = a toggle's 12 + its 15 px gap
-            radius: 27
+            radius: Appearance.corner(27)
             color: Appearance.m3.surfaceContainer
+            // a fine border, as Geist draws its cards
+            border.width: Appearance.geist ? 1 : 0
+            border.color: Appearance.m3.outlineVariant
             Column {
                 id: list
                 width: parent.width
@@ -1100,7 +1118,7 @@ Item {
         opacity: enabled ? 1 : 0.4
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Appearance.round(height)
             color: pb.danger ? Appearance.m3.errorContainer
                 : pb.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
             Behavior on color { ColorAnimation { duration: Motion.fade } }
@@ -1122,7 +1140,7 @@ Item {
         property string placeholder
         signal committed(string text)
         height: 34
-        radius: height / 2
+        radius: Appearance.round(height)
         color: Appearance.m3.surfaceContainerHigh
         border.width: input.activeFocus ? 1 : 0
         border.color: Appearance.m3.outline

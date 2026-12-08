@@ -63,9 +63,12 @@ Item {
         y: rule.y + 15
         width: root.calW
         height: root.bodyH
-        radius: 24
+        radius: Appearance.corner(24)
         bottomLeftRadius: Appearance.island.innerRadius // sits in the island's corner
         color: Appearance.m3.surfaceContainer
+        // a fine border, as Geist draws its cards
+        border.width: Appearance.geist ? 1 : 0
+        border.color: Appearance.m3.outlineVariant
 
         property int offset: 0
         readonly property date month: new Date(clock.date.getFullYear(), clock.date.getMonth() + offset, 1)
@@ -132,7 +135,7 @@ Item {
                         anchors.centerIn: parent
                         width: Math.min(parent.width, parent.height) - 2
                         height: width
-                        radius: width / 2
+                        radius: Appearance.round(width)
                         color: cell.isSelected ? Appearance.m3.primary
                             : cell.containsMouse ? Appearance.m3.surfaceContainerHighest : "transparent"
                         border.width: cell.isToday && !cell.isSelected ? 1 : 0
@@ -211,7 +214,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: height / 2
+                            radius: Appearance.round(height)
                             color: row.containsMouse ? Appearance.m3.surfaceContainer : "transparent"
                         }
                         // check
@@ -225,7 +228,7 @@ Item {
                             onClicked: Reminders.toggle(row.modelData.id)
                             Rectangle {
                                 anchors.fill: parent
-                                radius: width / 2
+                                radius: Appearance.round(width)
                                 color: row.modelData.done ? Appearance.m3.primary : "transparent"
                                 border.width: row.modelData.done ? 0 : 1.5
                                 border.color: Appearance.m3.outline
@@ -273,7 +276,7 @@ Item {
                             onClicked: Reminders.remove(row.modelData.id)
                             Rectangle {
                                 anchors.fill: parent
-                                radius: width / 2
+                                radius: Appearance.round(width)
                                 color: del.containsMouse ? Appearance.m3.surfaceContainerHighest : "transparent"
                             }
                             Icon {
@@ -302,7 +305,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             height: 40
-            radius: height / 2
+            radius: Appearance.round(height)
             bottomRightRadius: Appearance.island.innerRadius // sits in the island's corner
             color: Appearance.m3.surfaceContainerHigh
             border.width: entry.activeFocus || timeEntry.activeFocus ? 1 : 0
@@ -375,7 +378,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 62
                 height: 28
-                radius: height / 2
+                radius: Appearance.round(height)
                 color: Appearance.m3.surfaceContainerHighest
                 border.width: addRow.badTime ? 1 : 0
                 border.color: addRow.badTime ? Appearance.m3.error : Appearance.m3.outlineVariant
@@ -421,7 +424,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         Rectangle {
             anchors.fill: parent
-            radius: width / 2
+            radius: Appearance.round(width)
             color: nav.containsMouse ? Appearance.m3.surfaceContainerHighest : "transparent"
         }
         Icon {

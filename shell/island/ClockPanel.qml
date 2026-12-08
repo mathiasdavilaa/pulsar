@@ -78,7 +78,7 @@ Item {
                             onClicked: Timers.pomodoro ? Timers.pomodoroStop() : Timers.pomodoroStart()
                             Rectangle {
                                 anchors.fill: parent
-                                radius: height / 2
+                                radius: Appearance.round(height)
                                 color: Timers.pomodoro ? Appearance.m3.primary : pomoPill.containsMouse ? Appearance.m3.surfaceContainerHighest : "transparent"
                                 border.width: Timers.pomodoro ? 0 : 1
                                 border.color: Appearance.color.border
@@ -153,7 +153,7 @@ Item {
                                 z: -1
                                 anchors.fill: parent
                                 anchors.margins: -2
-                                radius: 6
+                                radius: Appearance.corner(6)
                                 visible: timeBox.editing && timeBox.fresh
                                 color: Appearance.m3.secondaryContainer
                             }
@@ -362,11 +362,14 @@ Item {
         property string corner: "" // "left" | "right": the island corner it sits in
         width: root.cardW
         height: 196
-        radius: 24
+        radius: Appearance.corner(24)
         // concentric with the island's corner where it touches it
         bottomLeftRadius: corner === "left" ? Appearance.island.innerRadius : radius
         bottomRightRadius: corner === "right" ? Appearance.island.innerRadius : radius
         color: Appearance.m3.surfaceContainer
+        // a fine border, as Geist draws its cards
+        border.width: Appearance.geist ? 1 : 0
+        border.color: Appearance.m3.outlineVariant
         Item {
             id: inner
             x: 16

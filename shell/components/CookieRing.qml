@@ -13,6 +13,8 @@ Shape {
     property real value: 0
     property int waves: 8
     property real amplitude: 0.1
+    // the Geist style has no cookies: a plain circle
+    readonly property real amp: Appearance.geist ? 0 : amplitude
     property real thickness: 2.5
     property color color: Appearance.m3.primary
     property color trackColor: Appearance.m3.surfaceContainerHighest
@@ -24,10 +26,10 @@ Shape {
     readonly property var points: {
         const pts = [];
         const R = Math.min(width, height) / 2 - thickness / 2;
-        const r0 = R / (1 + amplitude);
+        const r0 = R / (1 + amp);
         for (let i = 0; i <= n; i++) {
             const t = -Math.PI / 2 + i / n * Math.PI * 2;
-            const r = r0 * (1 + amplitude * Math.cos(waves * (t + Math.PI / 2)));
+            const r = r0 * (1 + amp * Math.cos(waves * (t + Math.PI / 2)));
             pts.push(Qt.point(width / 2 + r * Math.cos(t), height / 2 + r * Math.sin(t)));
         }
         return pts;

@@ -69,15 +69,16 @@ Item {
                     id: disc
                     anchors.fill: parent
                     waves: 9
+                    squareInGeist: true
                     amplitude: 0.07
                     fill: art.status === Image.Ready ? art : null
                     color: Appearance.m3.surfaceContainerHigh
                     opacity: Media.playing ? 1 : 0.6
                     scale: Media.playing ? 1 : 0.92
                     Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack } }
                     RotationAnimation on rotation {
-                        running: Media.playing && root.visible
+                        running: Media.playing && root.visible && !Appearance.geist
                         loops: Animation.Infinite
                         from: disc.rotation
                         to: disc.rotation + 360
@@ -144,7 +145,7 @@ Item {
                         scale: Media.playing ? 1 : 0.8
                         Behavior on radius { Anim {} }
                         Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-                        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
+                        Behavior on scale { NumberAnimation { duration: 280; easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack } }
                     }
                     Cookie {
                         anchors.fill: parent
@@ -154,7 +155,7 @@ Item {
                         scale: Media.playing ? 0.8 : 1
                         rotation: Media.playing ? -30 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-                        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
+                        Behavior on scale { NumberAnimation { duration: 280; easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack } }
                         Behavior on rotation { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
                     }
                     Icon {
@@ -232,7 +233,7 @@ Item {
                 onClicked: Media.cycle()
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
+                    radius: Appearance.round(height)
                     color: chip.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                     Behavior on color { ColorAnimation { duration: Motion.hover } }
                 }
@@ -305,7 +306,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: width / 2
+            radius: Appearance.round(width)
             color: rb.lit ? Appearance.m3.primary
                 : rb.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
             Behavior on color { ColorAnimation { duration: Motion.fade } }

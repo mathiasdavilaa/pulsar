@@ -106,7 +106,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: batt.implicitWidth + 16
                             height: 22
-                            radius: 11
+                            radius: Appearance.corner(11)
                             color: Appearance.m3.surfaceContainerHigh
                             StyledText {
                                 id: batt

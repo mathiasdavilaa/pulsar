@@ -23,10 +23,13 @@ MouseArea {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Appearance.round(height)
         color: r.current ? Appearance.m3.surfaceContainerHighest
             : r.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
         Behavior on color { ColorAnimation { duration: Motion.hover } }
+        // a fine border, as Geist draws its cards
+        border.width: Appearance.geist ? 1 : 0
+        border.color: Appearance.m3.outlineVariant
     }
     // the icon, centred where the pill's round end is
     Item {

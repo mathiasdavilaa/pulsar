@@ -68,7 +68,7 @@ MouseArea {
             height: root.badgeSize
             scale: root.badgeScale
             opacity: root.badgeOpacity
-            Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 280; easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack } }
             Behavior on opacity { NumberAnimation { duration: Motion.fade } }
 
             Cookie {
@@ -76,10 +76,12 @@ MouseArea {
                 anchors.fill: parent
                 waves: 8
                 amplitude: 0.1
+                // an album cover: a small square in the Geist style
+                squareInGeist: root.badgeFill !== null
                 fill: root.badgeFill
                 color: root.badgeColor
                 RotationAnimation on rotation {
-                    running: root.badgeSpinning && root.visible
+                    running: root.badgeSpinning && root.visible && !Appearance.geist
                     loops: Animation.Infinite
                     from: disc.rotation
                     to: disc.rotation + 360

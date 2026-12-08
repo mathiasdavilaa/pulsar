@@ -57,6 +57,7 @@ Singleton {
     property alias videoWallpapers: s.videoWallpapers // videos in the folder can be wallpapers (they play, muted, looping)
     property alias nixosCookies: s.nixosCookies // an easter egg: every cookie becomes the NixOS snowflake
     property alias spotifyClientId: s.spotifyClientId // the Client ID of the user's own Spotify app (services/Spotify.qml)
+    property alias designStyle: s.designStyle // "pulsar" | "geist" (config/Appearance.qml: shapes, palette, type)
     // ---- launcher ----
     property alias terminal: s.terminal         // runs Terminal=true apps (and Claude sign-in)
     property alias launcherLearns: s.launcherLearns // apps you use most come first
@@ -141,6 +142,7 @@ Singleton {
         wallpaperFade = true;
         videoWallpapers = false;
         nixosCookies = false;
+        designStyle = "pulsar";
         launcherLearns = true;
         launcherSources = true;
         launcherSourcesDefault = false;
@@ -205,6 +207,7 @@ Singleton {
             property bool videoWallpapers: false
             property bool nixosCookies: false
             property string spotifyClientId: ""
+            property string designStyle: "pulsar"
             property bool launcherLearns: true
             property bool launcherSources: true
             property bool launcherSourcesDefault: false

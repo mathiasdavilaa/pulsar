@@ -232,7 +232,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 
 | Page | What you can change |
 |---|---|
-| General | the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
+| General | the design style (Pulsar, or a trial of Vercel's Geist), the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
 | Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |

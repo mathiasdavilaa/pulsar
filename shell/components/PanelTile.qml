@@ -20,9 +20,12 @@ MouseArea {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Appearance.round(height)
         color: t.lit ? Appearance.m3.primary : t.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
         Behavior on color { ColorAnimation { duration: Motion.fade } }
+        // a fine border, as Geist draws its cards
+        border.width: Appearance.geist && !t.lit ? 1 : 0
+        border.color: Appearance.m3.outlineVariant
     }
     Rectangle {
         id: badge
@@ -30,7 +33,7 @@ MouseArea {
         anchors.verticalCenter: parent.verticalCenter
         width: t.height - 16
         height: width
-        radius: width / 2
+        radius: Appearance.round(width)
         color: t.lit ? Qt.alpha(Appearance.m3.primaryFg, 0.12) : Appearance.m3.surfaceContainerHighest
         Icon {
             anchors.centerIn: parent

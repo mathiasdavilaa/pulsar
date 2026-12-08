@@ -16,7 +16,7 @@ MouseArea {
 
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        radius: Appearance.round(width)
         color: root.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
     }
     Icon {

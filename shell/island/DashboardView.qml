@@ -98,7 +98,7 @@ Item {
                 visible: row2.hasBatteries
                 width: implicitW
                 height: root.tileH
-                radius: 20
+                radius: Appearance.corner(20)
                 color: battOpen.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 OpenArea { id: battOpen; target: "power" }
                 BatteryBadges {
@@ -114,7 +114,7 @@ Item {
         Rectangle {
             width: parent.width
             height: 64
-            radius: 22
+            radius: Appearance.corner(22)
             bottomLeftRadius: Appearance.island.innerRadius // sits in the island's corner
             color: mediaOpen.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
 
@@ -135,7 +135,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 48
                 height: 48
-                radius: 14 // concentric with the tile: 22 − the 8 px gap
+                radius: Appearance.corner(14) // concentric with the tile: 22 − the 8 px gap
                 color: Appearance.m3.surfaceContainerHighest
                 Image {
                     anchors.fill: parent
@@ -193,8 +193,11 @@ Item {
         anchors.leftMargin: root.gap
         width: 200
         height: root.implicitHeight
-        radius: 28
+        radius: Appearance.corner(28)
         color: Appearance.m3.surfaceContainer
+        // a fine border, as Geist draws its cards
+        border.width: Appearance.geist ? 1 : 0
+        border.color: Appearance.m3.outlineVariant
 
         OpenArea { target: "clock" } // the clock card opens the clock panel
 
@@ -228,7 +231,7 @@ Item {
             y: 16
             width: weekText.implicitWidth + 14
             height: 20
-            radius: 10
+            radius: Appearance.corner(10)
             color: Appearance.m3.primary
             StyledText {
                 id: weekText
@@ -264,7 +267,7 @@ Item {
                 y: dial.height / 2 - height + width / 2
                 width: 14
                 height: dial.height * 0.3
-                radius: width / 2
+                radius: Appearance.round(width)
                 color: Appearance.m3.primaryFg
                 transform: Rotation {
                     origin.x: 7
@@ -280,7 +283,7 @@ Item {
                 y: dial.height / 2 + r * Math.sin(a) - height / 2
                 width: 12
                 height: 12
-                radius: 6
+                radius: Appearance.corner(6)
                 color: Appearance.m3.surfaceContainerHighest
             }
             Rectangle {
@@ -397,7 +400,7 @@ Item {
             onClicked: ShellState.open(root.output, "session")
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
+                radius: Appearance.round(width)
                 color: power.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 Behavior on color { ColorAnimation { duration: Motion.hover } }
             }
@@ -419,7 +422,7 @@ Item {
             onClicked: ShellState.open(root.output, "settings")
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
+                radius: Appearance.round(width)
                 color: gear.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 Behavior on color { ColorAnimation { duration: Motion.hover } }
             }
@@ -477,7 +480,7 @@ Item {
                         anchors.centerIn: parent
                         width: Math.min(parent.width, parent.height) - 2
                         height: width
-                        radius: width / 2
+                        radius: Appearance.round(width)
                         visible: cell.isToday
                         color: Appearance.m3.primary
                     }
@@ -528,11 +531,14 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: 20
+            radius: Appearance.corner(20)
             color: tile.on_ ? Appearance.m3.primary
                 : tile.containsMouse ? Appearance.m3.surfaceContainerHighest
                 : Appearance.m3.surfaceContainerHigh
             Behavior on color { ColorAnimation { duration: Motion.fade } }
+            // a fine border, as Geist draws its cards
+            border.width: Appearance.geist && !tile.on_ ? 1 : 0
+            border.color: Appearance.m3.outlineVariant
         }
         Rectangle {
             id: bubble
@@ -540,7 +546,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 36
             height: 36
-            radius: 18
+            radius: Appearance.corner(18)
             color: tile.on_ ? Qt.alpha(Appearance.m3.primaryFg, 0.1) : "transparent"
             Icon {
                 anchors.centerIn: parent
@@ -634,7 +640,7 @@ Item {
         onClicked: ShellState.open(root.output, target)
         Rectangle {
             anchors.fill: parent
-            radius: width / 2
+            radius: Appearance.round(width)
             color: ob.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
             Behavior on color { ColorAnimation { duration: Motion.hover } }
         }

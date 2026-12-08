@@ -74,7 +74,7 @@ Item {
             id: pill
             width: parent.width
             height: 48
-            radius: height / 2
+            radius: Appearance.round(height)
             color: Appearance.m3.surfaceContainerLowest
             opacity: 0.92
             border.width: 1

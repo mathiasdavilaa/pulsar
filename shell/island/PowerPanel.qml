@@ -92,7 +92,7 @@ Item {
                     Rectangle {
                         width: 40
                         height: 40
-                        radius: 20
+                        radius: Appearance.corner(20)
                         color: per.low ? Appearance.m3.errorContainer : Appearance.m3.surfaceContainerHigh
                         Icon {
                             anchors.centerIn: parent

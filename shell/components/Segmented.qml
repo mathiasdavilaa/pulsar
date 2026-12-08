@@ -29,7 +29,7 @@ Row {
 
             Rectangle {
                 anchors.fill: parent
-                radius: height / 2
+                radius: Appearance.round(height)
                 color: seg.selected ? Appearance.m3.primary
                     : seg.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 Behavior on color { ColorAnimation { duration: Motion.fade } }
@@ -48,7 +48,7 @@ Row {
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: seg.item.label
-                    font.family: Appearance.font.mono
+                    font.family: Appearance.geist ? Appearance.font.family : Appearance.font.mono
                     font.pixelSize: Appearance.font.small
                     font.weight: seg.selected ? Font.Medium : Font.Normal
                     color: seg.fg

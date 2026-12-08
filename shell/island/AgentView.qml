@@ -149,7 +149,7 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: 2
                                 visible: !step.done && !step.now
-                                radius: width / 2
+                                radius: Appearance.round(width)
                                 color: "transparent"
                                 border.width: 1.5
                                 border.color: Appearance.m3.outline
@@ -202,7 +202,7 @@ Item {
                         anchors.centerIn: parent
                         width: lying.height
                         height: lying.width
-                        radius: lying.height / 2
+                        radius: Appearance.round(lying.height)
                         rotation: 90
                         level: win.modelData.left / 100
                         live: root.visible

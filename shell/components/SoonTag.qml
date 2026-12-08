@@ -7,7 +7,7 @@ Rectangle {
     property bool lit: false
     width: soonText.implicitWidth + 14
     height: 20
-    radius: height / 2
+    radius: Appearance.round(height)
     color: "transparent"
     border.width: 1
     border.color: lit ? Appearance.m3.primaryFg : Appearance.m3.outlineVariant

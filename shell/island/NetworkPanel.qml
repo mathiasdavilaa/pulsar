@@ -83,7 +83,7 @@ Item {
                 onClicked: NetStats.startSpeedTest()
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
+                    radius: Appearance.round(height)
                     color: NetStats.speedResult >= 0 && !NetStats.speedBusy ? Appearance.m3.primary
                         : speed.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 }
@@ -239,7 +239,7 @@ Item {
                         visible: net.open && !net.modelData.connected && !net.modelData.known && root.secured(net.modelData)
                         width: parent.width
                         height: 40
-                        radius: height / 2
+                        radius: Appearance.round(height)
                         color: Appearance.m3.surfaceContainerHigh
                         border.width: psk.activeFocus ? 1 : 0
                         border.color: Appearance.m3.outline

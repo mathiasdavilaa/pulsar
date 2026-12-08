@@ -63,7 +63,7 @@ Item {
                 onClicked: Notifs.clearAll()
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
+                    radius: Appearance.round(height)
                     color: clear.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                     Behavior on color { ColorAnimation { duration: Motion.hover } }
                 }
@@ -190,11 +190,11 @@ Item {
                                 Behavior on opacity { NumberAnimation { duration: Motion.fade } }
 
                                 // concentric with the picture: its radius plus the 12 px gap
-                                radius: card.x + card.faceSize / 2
+                                radius: Appearance.geist ? Appearance.corner(18) : card.x + card.faceSize / 2
                                 // the ones behind are a shade darker, like a real pile
                                 color: tucked ? (depth === 1 ? Appearance.m3.surfaceContainerLow : Appearance.m3.surfaceContainerLowest) : Appearance.m3.surfaceContainer
-                                border.width: tucked ? 1 : 0
-                                border.color: Appearance.m3.surfaceContainerHigh
+                                border.width: tucked || Appearance.geist ? 1 : 0
+                                border.color: Appearance.geist ? Appearance.m3.outlineVariant : Appearance.m3.surfaceContainerHigh
                                 Behavior on color { ColorAnimation { duration: Motion.fade } }
 
                                 // a closed pile opens on a click anywhere on it; an open card

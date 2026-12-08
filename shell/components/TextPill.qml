@@ -13,7 +13,7 @@ MouseArea {
     cursorShape: Qt.PointingHandCursor
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Appearance.round(height)
         color: tp.danger ? (tp.containsMouse ? Appearance.m3.error : Appearance.m3.errorContainer)
             : tp.lit ? Appearance.m3.primary
             : tp.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh

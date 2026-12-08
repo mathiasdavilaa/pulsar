@@ -60,7 +60,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
+                radius: Appearance.round(width)
                 color: agentsBtn.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 Behavior on color { ColorAnimation { duration: Motion.hover } }
             }
@@ -84,7 +84,7 @@ Item {
         Rectangle {
             width: clockCol.implicitWidth + 32
             height: root.groupH
-            radius: height / 2
+            radius: Appearance.round(height)
             color: Appearance.m3.primary
 
             Row {
@@ -125,7 +125,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28
                     height: 28
-                    radius: 14
+                    id: peekArt
+                    radius: Appearance.corner(14)
                     color: Appearance.m3.surfaceContainerHighest
                     Image {
                         anchors.fill: parent
@@ -136,11 +137,18 @@ Item {
                     }
                     // spins while playing, like a record
                     RotationAnimation on rotation {
-                        running: Media.playing
+                        running: Media.playing && !Appearance.geist
                         loops: Animation.Infinite
                         from: 0
                         to: 360
                         duration: 8000
+                    }
+                    // (Geist: still, upright)
+                    Binding {
+                        target: peekArt
+                        property: "rotation"
+                        value: 0
+                        when: Appearance.geist
                     }
                 }
                 Column {
@@ -198,7 +206,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: height / 2
+                radius: Appearance.round(height)
                 color: bell.lit ? (bell.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary)
                     : bell.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
                 Behavior on color { ColorAnimation { duration: Motion.hover } }
@@ -259,7 +267,7 @@ Item {
 
         width: inner.childrenRect.width + leftPad + rightPad
         height: root.groupH
-        radius: height / 2
+        radius: Appearance.round(height)
         color: Appearance.m3.surfaceContainerHigh
 
         Item {

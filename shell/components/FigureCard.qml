@@ -11,8 +11,11 @@ Rectangle {
     property bool warn: false
 
     height: 48
-    radius: 18
+    radius: Appearance.corner(18)
     color: Appearance.m3.surfaceContainer
+    // a fine border, as Geist draws its cards
+    border.width: Appearance.geist ? 1 : 0
+    border.color: Appearance.m3.outlineVariant
 
     Column {
         anchors.left: parent.left

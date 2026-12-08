@@ -41,7 +41,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36
                 height: 36
-                radius: 18
+                radius: Appearance.corner(18)
                 color: Appearance.m3.surfaceContainerHigh
                 Icon {
                     anchors.centerIn: parent
@@ -83,7 +83,7 @@ Item {
         Rectangle {
             width: parent.width
             height: 40
-            radius: height / 2
+            radius: Appearance.round(height)
             color: Appearance.m3.surfaceContainerHigh
             border.width: root.flow?.failed ? 1 : 0
             border.color: Appearance.m3.error
@@ -160,7 +160,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Appearance.round(height)
             color: ans.lit ? (ans.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary)
                 : ans.containsMouse ? Appearance.m3.surfaceContainerHighest : Appearance.m3.surfaceContainerHigh
             Behavior on color { ColorAnimation { duration: Motion.hover } }

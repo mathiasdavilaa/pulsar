@@ -211,7 +211,7 @@ Item {
         id: bar
         width: parent.width
         height: 44
-        radius: height / 2
+        radius: Appearance.round(height)
         color: Appearance.m3.surfaceContainerHigh
 
         Icon {
@@ -366,7 +366,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Appearance.round(height)
             color: root.answerLit ? answerCard.bg : answerCard.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainer
             Behavior on color { ColorAnimation { duration: Motion.fade } }
         }
@@ -377,7 +377,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 40
             height: 40
-            radius: 20
+            radius: Appearance.corner(20)
             color: root.answerLit ? Qt.alpha(answerCard.fg, 0.12) : Appearance.m3.surfaceContainerHighest
             Icon {
                 anchors.centerIn: parent
@@ -605,7 +605,7 @@ Item {
             width: list.width
             height: Math.max(0, (list.currentItem?.height ?? root.rowH) - 4)
             visible: list.count > 0 && !root.answerLit
-            radius: height / 2
+            radius: Appearance.round(height)
             // the accent; a dangerous command waiting for its second Enter in the error colour
             color: root.armed !== "" && root.results[list.currentIndex]?.id === root.armed ? Appearance.m3.error : Appearance.m3.primary
             // follows its row like the scroll does (see glideRate)
@@ -780,7 +780,7 @@ Item {
         readonly property bool open: root.menuOpen
         width: 196
         height: menuCol.implicitHeight + 12
-        radius: 18
+        radius: Appearance.corner(18)
         color: Appearance.m3.surfaceContainer
         border.width: 1
         border.color: Appearance.m3.outlineVariant
@@ -841,7 +841,7 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 34
-                    radius: height / 2
+                    radius: Appearance.round(height)
                     color: Appearance.m3.surfaceContainerHighest
                     TextInput {
                         id: rename
@@ -926,7 +926,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Appearance.round(height)
             color: mi.containsMouse && mi.enabled ? Appearance.m3.surfaceContainerHighest : "transparent"
             Behavior on color { ColorAnimation { duration: Motion.hover } }
         }

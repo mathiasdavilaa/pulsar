@@ -84,7 +84,7 @@ SatellitePill {
                         property: "level"
                         to: bar.outer ? 0.25 : 0.85
                         duration: 280
-                        easing.type: Easing.OutBack
+                        easing.type: Appearance.geist ? Easing.OutCubic : Easing.OutBack
                     }
                     Component.onCompleted: if (!Media.playing) settle.restart()
                 }

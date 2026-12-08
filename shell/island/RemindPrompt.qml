@@ -66,7 +66,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 40
-        radius: height / 2
+        radius: Appearance.round(height)
         // it sits across the island's bottom: concentric with both corners
         bottomLeftRadius: Appearance.island.innerRadius
         bottomRightRadius: Appearance.island.innerRadius
@@ -124,7 +124,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 62
             height: 28
-            radius: height / 2
+            radius: Appearance.round(height)
             color: Appearance.m3.surfaceContainerHighest
             border.width: root.badTime ? 1 : 0
             border.color: Appearance.m3.error
