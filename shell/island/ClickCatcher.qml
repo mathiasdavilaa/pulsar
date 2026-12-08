@@ -27,7 +27,9 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shell-click-catcher"
-    WlrLayershell.layer: WlrLayer.Top
+    // over fullscreen apps while armed, like the open island above it (made first, it
+    // stays beneath the island in the same layer)
+    WlrLayershell.layer: root.armed ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     // nothing takes input while unarmed (an empty region)

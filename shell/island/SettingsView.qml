@@ -537,6 +537,34 @@ Item {
                 title: "Island"
                 subtitle: "The notch and the pills beside it"
                 Group {
+                    title: "Monitors"
+                    // one switch per connected monitor; at least one stays on, and all on
+                    // is stored as [] (every monitor, the ones plugged in later too)
+                    Repeater {
+                        model: root.monitors
+                        SRow {
+                            id: monRow
+                            required property string modelData
+                            required property int index
+                            readonly property bool on: ShellState.hosts(modelData)
+                            title: modelData
+                            hint: index > 0 ? "" : ShellState.outputs.length === 1 && root.monitors.length > 1
+                                ? "Everything opens here, wherever the focus is"
+                                : "The island shows on each monitor that's on"
+                            Toggle {
+                                checked: monRow.on
+                                enabled: !monRow.on || ShellState.outputs.length > 1
+                                onToggled: {
+                                    const name = monRow.modelData;
+                                    const cur = ShellState.outputs.slice();
+                                    const next = monRow.on ? cur.filter(n => n !== name) : cur.concat([name]);
+                                    Settings.shellMonitors = root.monitors.every(m => next.includes(m)) ? [] : next;
+                                }
+                            }
+                        }
+                    }
+                }
+                Group {
                     title: "Notch"
                     SRow {
                         title: "Height"

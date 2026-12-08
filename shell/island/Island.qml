@@ -90,7 +90,9 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.namespace: "shell-island"
-    WlrLayershell.layer: WlrLayer.Top
+    // open, it goes over fullscreen apps too (niri draws those over the Top layer); at
+    // rest it stays under them, so a game or a film in fullscreen has the screen
+    WlrLayershell.layer: expanded ? WlrLayer.Overlay : WlrLayer.Top
     // the launcher, the reminder prompt, the password prompt and anything a command
     // opened (so Esc works without a click: ShellState.byCommand) take the keyboard
     // outright; other expanded views only on demand (once clicked)

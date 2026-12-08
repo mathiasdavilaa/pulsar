@@ -34,12 +34,12 @@ ShellRoot {
 
     // before the islands, so it stays beneath them (see ClickCatcher)
     Variants {
-        model: Quickshell.screens
+        model: ShellState.screens // (the monitors the shell is on)
         ClickCatcher {}
     }
 
     Variants {
-        model: Quickshell.screens
+        model: ShellState.screens
         Island {}
     }
 
@@ -57,7 +57,7 @@ ShellRoot {
 
     // a named workspace's name, for a second after switching to it
     Variants {
-        model: Quickshell.screens
+        model: ShellState.screens
         WorkspaceName {}
     }
 }

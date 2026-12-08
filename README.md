@@ -229,7 +229,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 | Page | What you can change |
 |---|---|
 | General | the design style (Pulsar, or a trial of Vercel's Geist, which brings racing details), the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
-| Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
+| Island | which monitors have the shell (with only one on, everything opens there, wherever the focus is; if it gets unplugged, the shell moves to a monitor that is left), the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
 | Notifications | how long a pop-up shows, how long they're kept, clear all, each sound on or off, focus mode and what it does (tuck the pills, hold notifications, let critical ones through) |

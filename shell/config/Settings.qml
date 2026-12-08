@@ -21,6 +21,7 @@ Singleton {
     property alias oledBlack: s.oledBlack // Matugen theme: pure black ground, only the elements keep the colors
     // ---- island ----
     property alias maxPills: s.maxPills         // satellite pills at once (1–3)
+    property alias shellMonitors: s.shellMonitors // the monitors the island is on, by name ([] = every one)
     // how much each pill matters to the user: -1 low, 0 normal, 1 high (PillPriority)
     property alias pillPrioMedia: s.pillPrioMedia
     property alias pillPrioTimer: s.pillPrioTimer
@@ -117,6 +118,7 @@ Singleton {
         accentStyle = "wallpaper";
         oledBlack = false;
         maxPills = 2;
+        shellMonitors = [];
         pillPrioMedia = 0;
         pillPrioTimer = 0;
         pillPrioAgent = 0;
@@ -182,6 +184,7 @@ Singleton {
             property string accentStyle: "wallpaper"
             property bool oledBlack: false
             property int maxPills: 2
+            property var shellMonitors: []
             property int pillPrioMedia: 0
             property int pillPrioTimer: 0
             property int pillPrioAgent: 0

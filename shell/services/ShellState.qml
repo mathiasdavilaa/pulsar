@@ -53,6 +53,9 @@ Singleton {
             openSettings("");
             return;
         }
+        // asked for on a monitor without the shell (a double-click on its desktop): where it is
+        if (!hosts(output))
+            output = focusedOutput();
         if (expanded === output && view !== v && !requests.includes(v) && !requests.includes(view))
             stack = stack.concat([view]);
         else if (expanded !== output || requests.includes(v))
@@ -96,6 +99,8 @@ Singleton {
     }
 
     function toggle(output, v) {
+        if (!hosts(output))
+            output = focusedOutput();
         if (expanded === output && view === v)
             collapse();
         else
@@ -113,9 +118,31 @@ Singleton {
         byCommand = false;
     }
 
+    // ---- the monitors the shell is on (Settings → Island → Monitors) ----
+    // The chosen ones that are connected; none chosen means every one. When every chosen
+    // monitor is gone (unplugged), the shell moves to the first one left, on its own, and
+    // comes back once one returns.
+    readonly property var screens: {
+        const all = Quickshell.screens;
+        const want = Settings.shellMonitors ?? [];
+        if (!want.length)
+            return all;
+        const on = all.filter(s => want.includes(s.name));
+        return on.length ? on : all.slice(0, 1);
+    }
+    readonly property var outputs: screens.map(s => s.name)
+    function hosts(name) {
+        return outputs.includes(name);
+    }
+    // an island open on a monitor that just left the set closes
+    onOutputsChanged: if (expanded !== "" && !hosts(expanded)) collapse()
+
+    // Where things open: the focused monitor when it has the shell, else the first that
+    // does (so with one monitor chosen, everything opens there whatever has focus).
     function focusedOutput() {
         const ws = Niri.workspaces.find(w => w.is_focused);
-        return ws?.output ?? Quickshell.screens[0]?.name ?? "";
+        const f = ws?.output ?? "";
+        return hosts(f) ? f : (outputs[0] ?? f);
     }
 
     // ---- the command line: `pulsar call <command> [arg]` (shell/bin/pulsar) ----
