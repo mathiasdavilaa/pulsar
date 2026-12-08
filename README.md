@@ -161,13 +161,24 @@ Pills slide out of the notch for what's going on right now. All of them share on
 
 | Pill | Shows |
 |---|---|
-| **Media** | the album art turning like a record, an equalizer that becomes ‖ when paused. Click it to grow it into the media panel; scroll on it to skip tracks. |
+| **Media** | the album art turning like a record, an equalizer that becomes ‖ when paused. Click it to grow it into the player: the cover, the controls, the progress with the time left, the line being sung (when the song has synced lyrics), ♥ for a Spotify song, and **Lyrics**, **Up next** and **Library**, which open the music library on the notch. Scroll on it to skip tracks. |
 | **Timer** | a ring with the countdown (or the stopwatch's current minute) and the time. Click it to open the clock panel. |
 | **Agent** | while Claude works: what it's doing (*Editing Island.qml*, *Running nix*), with the turn's time at the end (and *×2* when two agents work); with a task list, a ring around the badge fills as steps get done. Waiting for your permission: *Needs you · Bash*. Finished: the project and its last message for a moment; click it to go back to that terminal. Otherwise a click shows the task's progress. |
 
 Every panel, including what a pill opens, stays open until you click outside it or press Esc, even if the pointer wanders off.
 
 At most **two** pills show at a time (one to three in the settings). When there are more, the more important ones win: Pulsar weighs what each is doing (in use, waiting on you, time running out, playing or paused, something that just happened) plus your own Low/Normal/High per pill in Settings → Island. An agent waiting for your permission beats music that is paused; a timer's last minute rises. `pulsar call pills` shows the ranking and why.
+
+### Music library
+
+**Lyrics**, **Up next** and **Library** in the player open the music library on the notch, with tabs:
+- **Lyrics**: the song's lyrics, the line being sung lit and kept in the middle; click a line to jump there. They come from [LRCLIB](https://lrclib.net) (free, no account), for any player.
+- **Up next**: your Spotify queue.
+- **Playlists**: Liked Songs and your playlists.
+- **For you**: what you've had on repeat lately, your top artists, and what you played recently.
+- **Search**: songs on Spotify; **+** puts one next in the queue.
+
+On the right the cover turns on a big cookie, with ♥. Underneath are shuffle, the controls, repeat, the progress and the volume. Everything but Lyrics needs Spotify (below). Playing something from the library needs Premium.
 
 ### Spotify
 

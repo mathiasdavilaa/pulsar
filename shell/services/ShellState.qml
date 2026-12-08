@@ -19,7 +19,7 @@ Singleton {
 
     // Output whose island is expanded ("" = none) and the view it shows:
     // "dashboard" | "media" | "wallpaper" | "launcher" | "remind" (the reminder prompt) | "session", or a panel: "sound" | "bluetooth" |
-    // "power" | "network" | "clock" | "reminders" | "notifications" | "agents";
+    // "power" | "network" | "clock" | "reminders" | "notifications" | "agents" | "music" (the music library, on ShellState.musicTab);
     // "settings": the settings app (from the cog in the control center);
     // "agent": the agent pill grown into its view (like "media", not a notch stage);
     // requests that take over the notch: "approval" (an agent) | "auth" (polkit) |
@@ -145,6 +145,8 @@ Singleton {
     property string launcherQuery: ""
     // the settings page to open on (the launcher's "/settings" rows); the settings app takes it
     property string settingsPage: ""
+    // the music library's tab ("queue" | "lyrics" | "playlists" | "foryou" | "search"), set before opening "music"
+    property string musicTab: "foryou"
     readonly property var commands: ({
             launcher: "toggle the app launcher; with text, open it searching for it",
             dashboard: "toggle the control center",

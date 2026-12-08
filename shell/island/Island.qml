@@ -67,6 +67,7 @@ PanelWindow {
             remind: remindPrompt,
             session: sessionPanel,
             notifications: notifPanel,
+            music: musicView,
             toast: toastView,
             agents: agentsPanel,
             approval: approvalView,
@@ -85,7 +86,7 @@ PanelWindow {
     implicitHeight: Math.max(dash.implicitHeight, soundPanel.implicitHeight, btPanel.implicitHeight,
         powerPanel.implicitHeight, netPanel.implicitHeight, clockPanel.implicitHeight, remPanel.implicitHeight, settingsView.implicitHeight,
         launcherView.implicitHeight, remindPrompt.implicitHeight, sessionPanel.implicitHeight, notifPanel.implicitHeight, toastView.implicitHeight, agentsPanel.implicitHeight, approvalView.implicitHeight, authView.implicitHeight, consentView.implicitHeight,
-        media.implicitHeight, wall.implicitHeight) + pad * 2 + Appearance.bar.flare + 4
+        media.implicitHeight, wall.implicitHeight, musicView.implicitHeight) + pad * 2 + Appearance.bar.flare + 4
     exclusiveZone: Appearance.island.compactH
     color: "transparent"
 
@@ -264,6 +265,7 @@ PanelWindow {
         // the media panel lives inside the satellite, over the pill, and fades in as it grows
         MediaView {
             id: media
+            output: win.output
             x: win.pad
             y: win.pad
             opacity: mediaSat.smooth(0.5, 1, mediaSat.o)
@@ -666,6 +668,17 @@ PanelWindow {
                     ShellState.open(win.output, "notifications");
                 }
                 onClosed: win.toast = null
+            }
+        }
+
+        Stage {
+            active: win.stage === "music"
+            MusicView {
+                id: musicView
+                anchors.centerIn: parent
+                width: implicitWidth
+                height: implicitHeight
+                output: win.output
             }
         }
 

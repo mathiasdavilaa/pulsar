@@ -5,83 +5,227 @@ import qs.config
 import qs.components
 import qs.services
 
-// Media panel: the media pill grows into it when clicked. Same language as the
-// pill: the album art cut to a big cookie, turning slowly like a record while it
-// plays (it stops, dims and sits back when paused); a wavy progress line whose
-// wave runs while playing and flattens on pause; a lit main button (a rounded
-// square with ‖ while playing, a cookie with ▶ when paused); tonal round buttons
-// for the rest. The player chip cycles players when there are several.
+// The player: the media pill grows into it when clicked (the layout after Umbra's
+// now-playing card, in Pulsar's own language).
+//  - top: the album art on a cookie turning like a record while it plays (it stops,
+//    dims and sits back when paused); the title and artist; the transport at the
+//    end (a lit main button: a rounded square with ‖ playing, a cookie with ▶ paused)
+//  - middle: the wavy progress line (the wave runs while playing, flattens on pause;
+//    click or drag to seek), the time gone at the start and the time left at the end
+//  - the line being sung, when the song has synced lyrics (LRCLIB), fading in turn
+//  - bottom: the player (a chip that cycles players when there are several), and the
+//    way into the library on the notch: ♥ (the Spotify track: in your library or not),
+//    Lyrics, Up next and Library pills
 Item {
     id: root
 
+    property string output: ""
     readonly property var player: Media.player
-    readonly property int artSize: 148
+    readonly property bool spotify: Spotify.connected && Spotify.playingHere
+    readonly property int artSize: 68
 
-    implicitWidth: 540
-    implicitHeight: Math.max(artSize, info.implicitHeight)
+    implicitWidth: 500
+    implicitHeight: col.implicitHeight
 
-    // ---- cover: the art on a cookie ----
-    Item {
-        id: cover
-        width: root.artSize
-        height: root.artSize
-        anchors.verticalCenter: parent.verticalCenter
+    // the line being sung: only looked up while this shows
+    Binding {
+        target: Lyrics
+        property: "inPlayer"
+        value: root.visible
+    }
 
-        Image {
-            id: art
-            width: cover.width
-            height: cover.height
-            visible: false // only the cookie's texture
-            source: Media.art
-            sourceSize: Qt.size(root.artSize * 2, root.artSize * 2)
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-        Cookie {
-            id: disc
-            anchors.fill: parent
-            waves: 9
-            amplitude: 0.07
-            fill: art.status === Image.Ready ? art : null
-            color: Appearance.m3.surfaceContainerHigh
-            opacity: Media.playing ? 1 : 0.6
-            scale: Media.playing ? 1 : 0.94
-            Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-            RotationAnimation on rotation {
-                running: Media.playing && root.visible
-                loops: Animation.Infinite
-                from: disc.rotation
-                to: disc.rotation + 360
-                duration: 40000
-            }
-        }
-        Icon {
-            anchors.centerIn: parent
-            visible: art.status !== Image.Ready
-            code: 0xF075A // music
-            font.pixelSize: 38
-            color: Appearance.m3.outline
-        }
+    // opens the library on the notch, on one of its tabs
+    function openLibrary(tab) {
+        ShellState.musicTab = tab;
+        ShellState.open(root.output, "music");
     }
 
     Column {
-        id: info
-        anchors.left: cover.right
-        anchors.leftMargin: 22
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 10
+        id: col
+        width: parent.width
+        spacing: 12
 
-        // ---- player chip + shuffle / loop ----
+        // ================= the track and the transport =================
         Item {
             width: parent.width
-            height: 28
+            height: root.artSize
+
+            // the cover: the art on a cookie, a record turning
+            Item {
+                id: cover
+                width: root.artSize
+                height: root.artSize
+                Image {
+                    id: art
+                    width: cover.width
+                    height: cover.height
+                    visible: false // only the cookie's texture
+                    source: Media.art
+                    sourceSize: Qt.size(root.artSize * 2, root.artSize * 2)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+                Cookie {
+                    id: disc
+                    anchors.fill: parent
+                    waves: 9
+                    amplitude: 0.07
+                    fill: art.status === Image.Ready ? art : null
+                    color: Appearance.m3.surfaceContainerHigh
+                    opacity: Media.playing ? 1 : 0.6
+                    scale: Media.playing ? 1 : 0.92
+                    Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                    RotationAnimation on rotation {
+                        running: Media.playing && root.visible
+                        loops: Animation.Infinite
+                        from: disc.rotation
+                        to: disc.rotation + 360
+                        duration: 40000
+                    }
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    visible: art.status !== Image.Ready
+                    code: 0xF075A // music
+                    font.pixelSize: 24
+                    color: Appearance.m3.outline
+                }
+            }
+
+            Column {
+                anchors.left: cover.right
+                anchors.leftMargin: 14
+                anchors.right: transport.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+                StyledText {
+                    width: parent.width
+                    text: Media.title || "Nothing playing"
+                    elide: Text.ElideRight
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
+                }
+                StyledText {
+                    width: parent.width
+                    visible: text !== ""
+                    text: Media.artist
+                    elide: Text.ElideRight
+                    color: Appearance.m3.surfaceVariantFg
+                }
+            }
+
+            Row {
+                id: transport
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                RoundButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 34
+                    code: 0xF04AE // skip-previous
+                    onClicked: Media.previous()
+                }
+                // main: a lit rounded square with ‖ while playing, a lit cookie with ▶ paused
+                MouseArea {
+                    id: main
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 46
+                    height: 46
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Media.toggle()
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: main.pressed ? 11 : 16
+                        color: main.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary
+                        opacity: Media.playing ? 1 : 0
+                        scale: Media.playing ? 1 : 0.8
+                        Behavior on radius { Anim {} }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+                        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
+                    }
+                    Cookie {
+                        anchors.fill: parent
+                        amplitude: 0.08
+                        color: main.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary
+                        opacity: Media.playing ? 0 : 1
+                        scale: Media.playing ? 0.8 : 1
+                        rotation: Media.playing ? -30 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade } }
+                        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
+                        Behavior on rotation { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                    }
+                    Icon {
+                        anchors.centerIn: parent
+                        code: Media.playing ? 0xF03E4 : 0xF040A // pause / play
+                        font.pixelSize: 20
+                        color: Appearance.m3.primaryFg
+                    }
+                }
+                RoundButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 34
+                    code: 0xF04AD // skip-next
+                    onClicked: Media.next()
+                }
+            }
+        }
+
+        // ================= the wavy progress, gone / left =================
+        WaveSeek {
+            width: parent.width
+            progress: Media.progress
+            length: Media.length
+            playing: Media.playing
+            canSeek: (root.player?.canSeek ?? false) && Media.length > 0
+            running: root.visible
+            onSeeked: s => Media.seekTo(s)
+        }
+
+        // ================= the line being sung =================
+        Item {
+            id: sung
+            width: parent.width
+            height: Lyrics.synced ? 20 : 0
+            visible: height > 0
+            clip: true
+            Behavior on height { Anim {} }
+            property string shownLine: Lyrics.current
+            Connections {
+                target: Lyrics
+                function onCurrentChanged() { swap.restart(); }
+            }
+            SequentialAnimation {
+                id: swap
+                NumberAnimation { target: line; property: "opacity"; to: 0; duration: 120 }
+                ScriptAction { script: sung.shownLine = Lyrics.current }
+                NumberAnimation { target: line; property: "opacity"; to: 1; duration: 220 }
+            }
+            StyledText {
+                id: line
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, parent.width)
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: sung.shownLine !== "" ? sung.shownLine : "♪"
+                font.pixelSize: Appearance.font.small + 1
+                font.weight: Font.Medium
+                color: Appearance.m3.surfaceVariantFg
+            }
+        }
+
+        // ================= the player, and the way into the library =================
+        Item {
+            width: parent.width
+            height: 30
 
             MouseArea {
                 id: chip
+                anchors.verticalCenter: parent.verticalCenter
                 width: chipRow.implicitWidth + 22
-                height: parent.height
+                height: 28
                 enabled: Media.players.length > 1
                 hoverEnabled: true
                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -117,209 +261,37 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
+                // ♥: the Spotify track in your library
                 RoundButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.spotify && Spotify.track !== null
                     size: 28
-                    code: 0xF049D // shuffle
-                    visible: root.player?.shuffleSupported ?? false
-                    lit: root.player?.shuffle ?? false
-                    onClicked: root.player.shuffle = !root.player.shuffle
+                    code: Spotify.liked ? 0xF02D1 : 0xF02D5 // heart / heart-outline
+                    lit: Spotify.liked
+                    onClicked: Spotify.toggleLike()
                 }
-                RoundButton {
-                    size: 28
-                    visible: root.player?.loopSupported ?? false
-                    code: root.player?.loopState === MprisLoopState.Track ? 0xF0458 : 0xF0456 // repeat-once / repeat
-                    lit: (root.player?.loopState ?? MprisLoopState.None) !== MprisLoopState.None
-                    onClicked: {
-                        const s = root.player.loopState;
-                        root.player.loopState = s === MprisLoopState.None ? MprisLoopState.Playlist
-                            : s === MprisLoopState.Playlist ? MprisLoopState.Track
-                            : MprisLoopState.None;
-                    }
+                TextPill {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Lyrics"
+                    onClicked: root.openLibrary("lyrics")
                 }
-            }
-        }
-
-        // ---- track ----
-        Column {
-            width: parent.width
-            spacing: 1
-            StyledText {
-                width: parent.width
-                text: Media.title || "Nothing playing"
-                elide: Text.ElideRight
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-            }
-            StyledText {
-                width: parent.width
-                visible: text !== ""
-                text: Media.artist
-                elide: Text.ElideRight
-                color: Appearance.m3.surfaceVariantFg
-            }
-        }
-
-        // ---- wavy progress (click or drag to seek) ----
-        Item {
-            id: seek
-            width: parent.width
-            height: 34
-
-            readonly property bool canSeek: (root.player?.canSeek ?? false) && Media.length > 0
-            property real dragFrac: -1
-            readonly property real shown: dragFrac >= 0 ? dragFrac : Media.progress
-            readonly property real lineY: 9
-            readonly property real playedW: Math.max(0, (width - 8) * shown)
-
-            // the wave: runs while playing, flattens on pause
-            property real amp: Media.playing ? 2.6 : 0
-            property real phase: 0
-            Behavior on amp { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
-            NumberAnimation on phase {
-                running: Media.playing && root.visible
-                loops: Animation.Infinite
-                from: 0
-                to: Math.PI * 2
-                duration: 1400
-            }
-
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                // played part
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: Appearance.m3.primary
-                    strokeWidth: 3
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    PathPolyline {
-                        path: {
-                            const pts = [];
-                            const w = seek.playedW;
-                            const lambda = 16;
-                            for (let x = 0; x <= w; x += 2)
-                                pts.push(Qt.point(x, seek.lineY + seek.amp * Math.sin(x / lambda * Math.PI * 2 - seek.phase)));
-                            if (pts.length < 2)
-                                pts.push(Qt.point(1, seek.lineY), Qt.point(2, seek.lineY));
-                            return pts;
-                        }
-                    }
+                TextPill {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.spotify
+                    text: "Up next"
+                    onClicked: root.openLibrary("queue")
                 }
-            }
-            // the rest of the track, flat
-            Rectangle {
-                x: seek.playedW + 8
-                y: seek.lineY - height / 2
-                width: Math.max(0, seek.width - x)
-                height: 3
-                radius: 1.5
-                color: Appearance.m3.surfaceContainerHighest
-            }
-            // handle between them
-            Rectangle {
-                x: seek.playedW + 2
-                y: seek.lineY - height / 2
-                width: 4
-                height: seekArea.pressed || seekArea.containsMouse ? 16 : 12
-                radius: 2
-                color: Appearance.m3.primary
-                visible: seek.canSeek
-                Behavior on height { Anim {} }
-            }
-
-            StyledText {
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                text: Media.time(Media.length * seek.shown)
-                color: Appearance.m3.outline
-                font.family: Appearance.font.mono
-                font.pixelSize: 10
-            }
-            StyledText {
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                text: Media.time(Media.length)
-                color: Appearance.m3.outline
-                font.family: Appearance.font.mono
-                font.pixelSize: 10
-            }
-
-            MouseArea {
-                id: seekArea
-                width: parent.width
-                height: 20
-                enabled: seek.canSeek
-                hoverEnabled: true
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                function frac(x) { return Math.max(0, Math.min(1, x / width)); }
-                onPressed: mouse => seek.dragFrac = frac(mouse.x)
-                onPositionChanged: mouse => { if (pressed) seek.dragFrac = frac(mouse.x); }
-                onReleased: mouse => {
-                    Media.seekTo(frac(mouse.x) * Media.length);
-                    seek.dragFrac = -1;
+                TextPill {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Spotify.connected
+                    text: "Library"
+                    onClicked: root.openLibrary("foryou")
                 }
-            }
-        }
-
-        // ---- transport ----
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 12
-            RoundButton {
-                anchors.verticalCenter: parent.verticalCenter
-                code: 0xF04AE // skip-previous
-                onClicked: Media.previous()
-            }
-            // main: a lit rounded square with ‖ while playing, a lit cookie with ▶ paused
-            MouseArea {
-                id: main
-                anchors.verticalCenter: parent.verticalCenter
-                width: 52
-                height: 52
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Media.toggle()
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width
-                    height: parent.height
-                    radius: main.pressed ? 12 : 18
-                    color: main.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary
-                    opacity: Media.playing ? 1 : 0
-                    scale: Media.playing ? 1 : 0.8
-                    Behavior on radius { Anim {} }
-                    Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-                    Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
-                }
-                Cookie {
-                    anchors.fill: parent
-                    amplitude: 0.08
-                    color: main.containsMouse ? Appearance.color.accentHover : Appearance.m3.primary
-                    opacity: Media.playing ? 0 : 1
-                    scale: Media.playing ? 0.8 : 1
-                    rotation: Media.playing ? -30 : 0
-                    Behavior on opacity { NumberAnimation { duration: Motion.fade } }
-                    Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
-                    Behavior on rotation { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-                }
-                Icon {
-                    anchors.centerIn: parent
-                    code: Media.playing ? 0xF03E4 : 0xF040A // pause / play
-                    font.pixelSize: 22
-                    color: Appearance.m3.primaryFg
-                }
-            }
-            RoundButton {
-                anchors.verticalCenter: parent.verticalCenter
-                code: 0xF04AD // skip-next
-                onClicked: Media.next()
             }
         }
     }
 
-    // tonal round button; `lit` fills it with the accent (shuffle / loop on)
+    // tonal round button; `lit` fills it with the accent
     component RoundButton: MouseArea {
         id: rb
         property int code
