@@ -157,7 +157,17 @@ Singleton {
     function launch(e) {
         if (!e)
             return;
-        const cmd = e.command && e.command.length ? e.command : ["sh", "-c", e.execString];
+        let cmd = e.command && e.command.length ? e.command : ["sh", "-c", e.execString];
+        // Steam already running: NixOS's steam runs in a sandbox that can't see the running
+        // one, so a second `steam` tries to start another, finds the lock and quits without a
+        // word (no window). Hand the request to the running Steam through its pipe instead:
+        // its window ("steam://open/main"), or the game's steam:// link.
+        if (cmd[0] === "steam") {
+            const url = cmd.slice(1).find(a => a.startsWith("steam://")) ?? "steam://open/main";
+            cmd = ["sh", "-c", 'd="$HOME/.steam"; if [ -p "$d/steam.pipe" ] && kill -0 "$(cat "$d/steam.pid" 2>/dev/null)" 2>/dev/null; '
+                + 'then timeout 3 sh -c \'printf "%s %s\\n" "$HOME/.local/share/Steam/steamrt64/steam" "$1" > "$HOME/.steam/steam.pipe"\' _ "$1"; '
+                + 'else shift; exec "$@"; fi', "_", url].concat(cmd);
+        }
         console.info("launcher: open", e.id, JSON.stringify(cmd)); // (a trace when an app seems not to open)
         Niri.action("Spawn", { command: e.runInTerminal ? [terminal, "-e"].concat(cmd) : cmd });
         const u = Object.assign({}, usage);
