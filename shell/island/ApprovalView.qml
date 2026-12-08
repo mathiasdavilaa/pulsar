@@ -12,7 +12,38 @@ Item {
     id: root
 
     readonly property var req: Agents.pending.length > 0 ? Agents.pending[0] : null
-    readonly property string detail: req ? Agents.summary(req) : ""
+    // ---- a question (AskUserQuestion): answered here, one question at a time ----
+    readonly property var questions: req?.tool === "AskUserQuestion" && Array.isArray(req.input?.questions) ? req.input.questions : []
+    readonly property bool asking: questions.length > 0
+    property int step: 0                 // the question on show
+    property var answers: ({})           // question text → the picked label(s)
+    property var chosen: []              // the current question's picks (several allowed)
+    readonly property var question: asking ? questions[Math.min(step, questions.length - 1)] : null
+    readonly property bool multi: question?.multiSelect === true
+    onReqChanged: {
+        step = 0;
+        answers = {};
+        chosen = [];
+    }
+    // a label clicked (or, with several allowed, Done: null): on to the next question,
+    // or every answer back to Claude Code
+    function pick(label) {
+        if (multi && label !== null) {
+            chosen = chosen.includes(label) ? chosen.filter(l => l !== label) : chosen.concat([label]);
+            return;
+        }
+        const a = Object.assign({}, answers);
+        a[question.question] = label !== null ? label : chosen.join(", ");
+        answers = a;
+        chosen = [];
+        if (step + 1 < questions.length) {
+            step++;
+            return;
+        }
+        Agents.answer(req.id, JSON.stringify({ answers: a }));
+    }
+
+    readonly property string detail: !req ? "" : asking ? String(question?.question ?? "") : Agents.summary(req)
 
     implicitWidth: 500
     implicitHeight: col.implicitHeight
@@ -65,8 +96,8 @@ Item {
                 id: count
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: Agents.pending.length > 1
-                text: "1 of " + Agents.pending.length
+                visible: root.asking ? root.questions.length > 1 : Agents.pending.length > 1
+                text: root.asking ? "Question " + (root.step + 1) + " of " + root.questions.length : "1 of " + Agents.pending.length
                 color: Appearance.m3.outline
             }
         }
@@ -85,12 +116,31 @@ Item {
                 y: 12
                 width: parent.width - 28
                 text: root.detail
-                wrapMode: Text.WrapAnywhere
+                // a command or a path in mono, broken anywhere; writing (a question, a plan)
+                // in the text font, broken at words
+                readonly property bool prose: root.req ? Agents.prose(root.req) : false
+                wrapMode: prose ? Text.Wrap : Text.WrapAnywhere
                 maximumLineCount: 6
                 elide: Text.ElideRight
-                font.family: Appearance.font.mono
-                font.pixelSize: 12
+                font.family: prose ? Appearance.font.family : Appearance.font.mono
+                font.pixelSize: prose ? 13 : 12
                 lineHeight: 1.15
+            }
+        }
+
+        // ---- a question's options: a click answers (or, with several allowed, picks) ----
+        Flow {
+            visible: root.asking
+            width: parent.width
+            spacing: 8
+            Repeater {
+                model: root.question?.options ?? []
+                delegate: Answer {
+                    required property var modelData
+                    label: modelData.label ?? ""
+                    lit: root.multi && root.chosen.includes(label)
+                    onClicked: root.pick(label)
+                }
             }
         }
 
@@ -98,15 +148,30 @@ Item {
         Row {
             anchors.right: parent.right
             spacing: 8
+            // no decision here: Claude Code asks in the terminal, and its window comes up
             Answer {
                 label: "Terminal"
-                onClicked: Agents.answer(root.req.id, "terminal")
+                onClicked: {
+                    const req = root.req;
+                    Agents.answer(req.id, "terminal");
+                    Agents.goTo(Agents.pidsOf(req));
+                }
+            }
+            // a question: Done sends the picks (several allowed)
+            Answer {
+                visible: root.asking && root.multi
+                label: "Done"
+                lit: root.chosen.length > 0
+                enabled: root.chosen.length > 0
+                onClicked: root.pick(null)
             }
             Answer {
+                visible: !root.asking
                 label: "Deny"
                 onClicked: Agents.answer(root.req.id, "deny")
             }
             Answer {
+                visible: !root.asking
                 label: "Allow"
                 lit: true
                 onClicked: Agents.answer(root.req.id, "allow")

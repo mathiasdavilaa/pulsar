@@ -119,7 +119,7 @@ Item {
                         current: true
                         code: 0xF0026 // alert
                         title: "Needs you"
-                        subtitle: Agents.pending.length ? Agents.action(Agents.pending[0]) + " · " + (Agents.summary(Agents.pending[0]) || Agents.project(Agents.pending[0].cwd)) : ""
+                        subtitle: Agents.pending.length ? Agents.action(Agents.pending[0]) + " · " + (Agents.summary(Agents.pending[0]).split("\n")[0] || Agents.project(Agents.pending[0].cwd)) : ""
                         onClicked: ShellState.open(root.output, "approval")
                         TextPill {
                             anchors.verticalCenter: parent.verticalCenter

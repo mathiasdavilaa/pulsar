@@ -197,6 +197,15 @@ Item {
                             onToggled: Settings.systemColors = !Settings.systemColors
                         }
                     }
+                    SRow {
+                        title: "Sliders"
+                        hint: "Volume, the mixer and the battery gauges (trying new looks)"
+                        Segmented {
+                            current: Settings.sliderStyle
+                            model: [{ key: "pill", label: "Pill" }, { key: "block", label: "Block" }, { key: "wave", label: "Wave" }, { key: "dots", label: "Dots" }]
+                            onPicked: k => Settings.sliderStyle = k
+                        }
+                    }
                     SRow { soon: true; title: "Accent color"; hint: "A hue for lit things, over Tracing's monochrome" }
                     SRow { soon: true; title: "Font and size"; hint: "The interface font and its scale" }
                 }

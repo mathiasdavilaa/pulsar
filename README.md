@@ -210,7 +210,7 @@ The cog in the control center (in the calendar's top-right corner) opens the set
 
 | Page | What you can change |
 |---|---|
-| General | the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
+| General | the colors (Tracing, or Matugen: a palette from your wallpaper), the sliders' look (Pill, Block, Wave or Dots), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
 | Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |
@@ -293,7 +293,7 @@ binds {
 When Claude Code is installed, Pulsar connects to it on its own:
 
 - **The agent pill** shows while Claude works and says what it's doing (*Editing Island.qml*), says *Needs you* when it waits for a permission, and when a turn ends shows the project with the last message. Away from that terminal it chimes and stays a few seconds, and a click takes you back to the terminal window; when you're already looking at it, it only nods. Otherwise a click shows the task's progress (when Claude keeps a task list).
-- **Permission requests** appear in the notch with **Allow**, **Deny** and **Terminal**. Pulsar never decides for you: *Terminal*, ignoring the card for 5 minutes, or Pulsar not running all leave the question to Claude Code's own prompt.
+- **Permission requests** appear in the notch with **Allow**, **Deny** and **Terminal**. *Terminal* also brings up the session's terminal window. When Claude asks you a question, the notch shows it with its options as buttons: a click answers (several at once: pick them, then *Done*), one question at a time, and Claude gets your answer without the terminal. Pulsar never decides for you: *Terminal*, ignoring the card for 5 minutes, or Pulsar not running all leave the question to Claude Code's own prompt.
 - **Plan usage**: how much of your 5-hour and weekly limits is left, as liquid tubes in the agents panel. A ring around the agents button shows the tightest one.
 
 How the connection works:

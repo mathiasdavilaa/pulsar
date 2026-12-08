@@ -310,13 +310,45 @@ Singleton {
     }
 
     // what a request is about, in a line: the command, the file, the URL…
+    // a request's process chain (sent by agent-permission.sh), else its session's
+    function pidsOf(req) {
+        const own = String(req?.pids ?? "").split(",").map(Number).filter(p => p > 1);
+        return own.length ? own : (sessions[req?.session]?.pids ?? []);
+    }
+    // (tools whose input is writing, not a command or a path: shown in the text font)
+    function prose(req) {
+        return ["AskUserQuestion", "ExitPlanMode", "Task", "Agent"].includes(req?.tool) || !summaryPlain(req);
+    }
+    function summaryPlain(req) {
+        const i = req?.input ?? {};
+        return i.command ?? i.file_path ?? i.notebook_path ?? i.url ?? i.pattern ?? i.query ?? null;
+    }
     function summary(req) {
         const i = req.input ?? {};
-        return i.command ?? i.file_path ?? i.notebook_path ?? i.url ?? i.pattern ?? i.query ?? (Object.keys(i).length ? JSON.stringify(i) : "");
+        const one = s => String(s ?? "").replace(/\s+/g, " ").trim();
+        // a question for you: each question with its options' names (not their previews)
+        if (req.tool === "AskUserQuestion" && Array.isArray(i.questions))
+            return i.questions.map(q => one(q.question) + (Array.isArray(q.options) && q.options.length
+                ? "\n" + q.options.map(o => "· " + one(o.label)).join("   ") : "")).join("\n\n");
+        if (req.tool === "ExitPlanMode" && i.plan)
+            return String(i.plan).replace(/^#+\s*/gm, "").trim();
+        if ((req.tool === "Task" || req.tool === "Agent") && (i.description || i.prompt))
+            return [one(i.description), one(i.prompt)].filter(s => s).join("\n");
+        const plain = summaryPlain(req);
+        if (plain !== null)
+            return String(plain);
+        // anything else: "field: value" lines, never raw JSON
+        return Object.keys(i).map(k => {
+            const v = i[k];
+            return k + ": " + (typeof v === "string" ? one(v) : one(JSON.stringify(v)));
+        }).join("\n");
     }
     function action(req) {
+        if (req.tool === "AskUserQuestion")
+            return (req.input?.questions?.length ?? 0) > 1 ? "ask you " + req.input.questions.length + " questions" : "ask you something";
         const verbs = { Bash: "run a command", Edit: "edit a file", MultiEdit: "edit a file", Write: "write a file",
-            NotebookEdit: "edit a notebook", WebFetch: "fetch a page", WebSearch: "search the web", Read: "read a file" };
+            NotebookEdit: "edit a notebook", WebFetch: "fetch a page", WebSearch: "search the web", Read: "read a file",
+            ExitPlanMode: "start on its plan", Task: "hand off a task", Agent: "hand off a task" };
         return verbs[req.tool] ?? (req.tool?.startsWith("mcp__") ? "use " + req.tool.split("__").slice(1).join(" · ") : "use " + req.tool);
     }
 
