@@ -17,8 +17,14 @@ SatellitePill {
     readonly property bool paused: showsTimer ? !Timers.running : !Timers.swRunning
     readonly property bool hovered: containsMouse
 
+    // the racing details (Geist): the last five seconds are a race start, five red lights coming on
+    // one a second, then all out together as the time runs out
+    readonly property bool starting: Appearance.racing && showsTimer && Timers.running && Timers.remaining > 0 && Timers.remaining <= 5000
+    readonly property int lit: starting ? Math.min(5, 5 - Math.floor(Timers.remaining / 1000)) : 0
+
     cursorShape: Qt.PointingHandCursor // it opens the clock panel
-    contentWidth: text.implicitWidth
+    contentWidth: text.implicitWidth + (starting ? lights.implicitWidth + 8 : 0)
+    Behavior on contentWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     badgeColor: "transparent"
     badge: CookieRing {
         anchors.fill: parent
@@ -37,5 +43,27 @@ SatellitePill {
         font.weight: Font.Medium
         font.features: { "tnum": 1 }
         color: root.paused ? Appearance.m3.surfaceVariantFg : Appearance.m3.surfaceFg
+    }
+    Row {
+        id: lights
+        anchors.left: text.right
+        anchors.leftMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 3
+        visible: opacity > 0.01
+        opacity: root.starting ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Repeater {
+            model: 5
+            delegate: Rectangle {
+                required property int index
+                readonly property bool isLit: index < root.lit
+                width: 6
+                height: 6
+                radius: 3
+                color: isLit ? Appearance.timing.lights : Appearance.m3.surfaceContainerHighest
+                Behavior on color { ColorAnimation { duration: 90 } }
+            }
+        }
     }
 }

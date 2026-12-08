@@ -313,16 +313,20 @@ Item {
         readonly property real cutGap: 6  // between the buttons and the card
         readonly property real cut: btn + cutGap                // the cut's depth
         readonly property real cutW: btn * 2 + btnGap + cutGap  // and its width
-        readonly property real soft: 9    // the cut's outer corners
-        readonly property real rr: 28
+        readonly property real soft: Appearance.geist ? 6 : 9 // the cut's outer corners
+        readonly property real rr: Appearance.corner(28)
+        // the cut's inner corner, concentric with the left button's own corner
+        // (a pill's in Pulsar, Geist's small rounded square)
+        readonly property real ri: Appearance.round(btn) + cutGap
         readonly property real rb: Appearance.island.innerRadius // sits in the island's corner
 
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
+                // (a fine border in Geist, like its other cards)
+                strokeWidth: Appearance.geist ? 1 : 0
+                strokeColor: Appearance.geist ? Appearance.m3.outlineVariant : "transparent"
                 fillColor: Appearance.m3.surfaceContainer
                 readonly property real w: cal.width
                 readonly property real h: cal.height
@@ -333,12 +337,12 @@ Item {
                 startY: 0
                 PathLine { x: cal.width - cal.cutW - cal.soft; y: 0 }
                 PathArc { x: cal.width - cal.cutW; y: cal.soft; radiusX: cal.soft; radiusY: cal.soft }
-                PathLine { x: cal.width - cal.cutW; y: cal.btn / 2 }
+                PathLine { x: cal.width - cal.cutW; y: cal.cut - cal.ri }
                 PathArc {
-                    x: cal.width - cal.btn - cal.btnGap - cal.btn / 2
+                    x: cal.width - cal.cutW + cal.ri
                     y: cal.cut
-                    radiusX: cal.btn / 2 + cal.cutGap
-                    radiusY: cal.btn / 2 + cal.cutGap
+                    radiusX: cal.ri
+                    radiusY: cal.ri
                     direction: PathArc.Counterclockwise
                 }
                 PathLine { x: cal.width - cal.soft; y: cal.cut }

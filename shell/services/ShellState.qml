@@ -37,7 +37,22 @@ Singleton {
     // center → settings → wallpaper picker); Esc and the back button return to it.
     // Requests never go on it or under it.
     property var stack: []
+    // The settings app is a window of its own now (island/SettingsWindow.qml, floating, after
+    // Umbra's), not a view in the notch: asking for "settings" opens it and lets the island go.
+    property bool settingsOpen: false
+    property string settingsOutput: "" // the monitor it was asked for on (the Workspaces page starts there)
+    function openSettings(page) {
+        if (page)
+            settingsPage = page;
+        settingsOutput = focusedOutput();
+        settingsOpen = true;
+        collapse();
+    }
     function open(output, v) {
+        if (v === "settings") {
+            openSettings("");
+            return;
+        }
         if (expanded === output && view !== v && !requests.includes(v) && !requests.includes(view))
             stack = stack.concat([view]);
         else if (expanded !== output || requests.includes(v))
@@ -108,6 +123,13 @@ Singleton {
     // call them all the same way. Views toggle on the focused monitor; "open" / "close"
     // as the argument force a side.
     function toggleView(v, arg) {
+        if (v === "settings") {
+            if (arg === "close" || (arg !== "open" && settingsOpen))
+                settingsOpen = false;
+            else
+                openSettings("");
+            return settingsOpen ? "open" : "closed";
+        }
         const out = focusedOutput();
         const isOpen = expanded === out && view === v;
         if (arg === "close" || (arg !== "open" && isOpen))

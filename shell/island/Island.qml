@@ -61,7 +61,6 @@ PanelWindow {
             power: powerPanel,
             network: netPanel,
             clock: clockPanel,
-            settings: settingsView,
             reminders: remPanel,
             launcher: launcherView,
             remind: remindPrompt,
@@ -84,7 +83,7 @@ PanelWindow {
     }
     // tall enough for the tallest view (every expanded view must be listed here)
     implicitHeight: Math.max(dash.implicitHeight, soundPanel.implicitHeight, btPanel.implicitHeight,
-        powerPanel.implicitHeight, netPanel.implicitHeight, clockPanel.implicitHeight, remPanel.implicitHeight, settingsView.implicitHeight,
+        powerPanel.implicitHeight, netPanel.implicitHeight, clockPanel.implicitHeight, remPanel.implicitHeight,
         launcherView.implicitHeight, remindPrompt.implicitHeight, sessionPanel.implicitHeight, notifPanel.implicitHeight, toastView.implicitHeight, agentsPanel.implicitHeight, approvalView.implicitHeight, authView.implicitHeight, consentView.implicitHeight,
         media.implicitHeight, wall.implicitHeight, musicView.implicitHeight) + pad * 2 + Appearance.bar.flare + 4
     exclusiveZone: Appearance.island.compactH
@@ -95,7 +94,7 @@ PanelWindow {
     // the launcher, the reminder prompt, the password prompt and anything a command
     // opened (so Esc works without a click: ShellState.byCommand) take the keyboard
     // outright; other expanded views only on demand (once clicked)
-    WlrLayershell.keyboardFocus: stage === "launcher" || stage === "remind" || stage === "auth"
+    WlrLayershell.keyboardFocus: stage === "launcher" || stage === "remind" || stage === "auth" || stage === "wallpaper"
         || (expanded && ShellState.byCommand) ? WlrKeyboardFocus.Exclusive
         : expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -629,17 +628,6 @@ PanelWindow {
                 height: implicitHeight
                 output: win.output
                 shown: win.stage === "network"
-            }
-        }
-
-        Stage {
-            active: win.stage === "settings"
-            SettingsView {
-                id: settingsView
-                anchors.centerIn: parent
-                width: implicitWidth
-                height: implicitHeight
-                output: win.output
             }
         }
 

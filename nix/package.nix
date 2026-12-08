@@ -21,6 +21,7 @@
   wl-clipboard,
   ffmpeg-headless,
   xdg-utils,
+  mpvpaper,
   qt6,
   # the commit and date this build comes from (the flake passes them); shown in Settings → About
   rev ? "unknown",
@@ -30,7 +31,7 @@
 let
   # what the shell and its scripts call: qs itself, the apps' colors (matugen), screen
   # brightness (ddcutil), the clipboard (wl-copy: the launcher's answers), video wallpapers'
-  # stills (ffmpeg), the browser for the Spotify sign-in (xdg-open), sounds (pw-play), the timer's
+  # stills (ffmpeg) and their playing (mpvpaper), the browser for the Spotify sign-in (xdg-open), sounds (pw-play), the timer's
   # and reminders' notifications (notify-send), the network panel (nmcli, ip,
   # ping, curl), the small helpers (perl) and the usual tools
   runtimeDeps = [
@@ -53,6 +54,7 @@ let
     wl-clipboard
     ffmpeg-headless
     xdg-utils
+    mpvpaper
   ];
 in
 stdenvNoCC.mkDerivation {

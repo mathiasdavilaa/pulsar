@@ -54,6 +54,7 @@ Item {
             cacheBuffer: win.cell * 3
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: true
+            keyNavigationWraps: true // (past an edge, round to the other side, like the launcher)
             highlightFollowsCurrentItem: false
 
             Keys.onReturnPressed: grid.applyCurrent()
@@ -63,6 +64,14 @@ Item {
             function applyCurrent() {
                 if (currentItem)
                     Wallpapers.set(currentItem.path);
+            }
+            // the wallpaper follows the selection as you go (no Enter needed), after a
+            // short pause so running along the grid doesn't change it at every step
+            onCurrentIndexChanged: if (win.visible) applyLater.restart()
+            Timer {
+                id: applyLater
+                interval: 260
+                onTriggered: grid.applyCurrent()
             }
 
             delegate: Item {
@@ -102,9 +111,15 @@ Item {
                         Behavior on anchors.bottomMargin { Anim {} }
 
                         Image {
+                            id: thumb
                             anchors.fill: parent
-                            // a video shows its still (made on demand)
-                            source: { Wallpapers.stills; return Wallpapers.toUrl(Wallpapers.stillOf(tile.filePath)); }
+                            // a video shows its still (made on demand); a picture Qt can't
+                            // read (status Error) gets one made by ffmpeg too
+                            source: {
+                                const made = Wallpapers.stills[tile.filePath];
+                                return Wallpapers.toUrl(made !== undefined && made !== "" ? made : Wallpapers.stillOf(tile.filePath));
+                            }
+                            onStatusChanged: if (status === Image.Error && Wallpapers.stills[tile.filePath] === undefined) Wallpapers.requestStill(tile.filePath)
                             sourceSize: Qt.size(win.cell * 1.2, win.cell * 1.2)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -113,6 +128,14 @@ Item {
                             Behavior on opacity { NumberAnimation { duration: Motion.fade } }
                         }
 
+                        // no picture yet (a still being made, or none to be had): a mark
+                        Icon {
+                            anchors.centerIn: parent
+                            visible: thumb.status !== Image.Ready
+                            code: Wallpapers.isVideo(tile.filePath) ? 0xF0567 : 0xF02E9 // video / image
+                            font.pixelSize: 22
+                            color: Appearance.m3.outline
+                        }
                         // a video: a small play mark in the corner
                         Rectangle {
                             visible: Wallpapers.isVideo(tile.filePath)
@@ -196,7 +219,7 @@ Item {
         Rectangle {
             id: pathBox
             anchors.left: parent.left
-            anchors.right: count.left
+            anchors.right: themePick.left
             anchors.rightMargin: 10
             height: parent.height
             radius: Appearance.round(height)
@@ -259,6 +282,17 @@ Item {
                 color: Appearance.m3.error
                 font.pixelSize: Appearance.font.small
             }
+        }
+
+        // the colours, by the wallpaper they can come from (the theme moved here from the launcher)
+        Segmented {
+            id: themePick
+            anchors.right: count.left
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            current: Appearance.theme
+            model: [{ key: "tracing", label: "Tracing" }, { key: "matugen", label: "Matugen" }]
+            onPicked: k => Appearance.theme = k
         }
 
         Rectangle {

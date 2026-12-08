@@ -1,11 +1,15 @@
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.services
 
 // The shell draws the wallpaper itself, with no external daemon.
-// Changes crossfade with a slight scale settle. A double-click on the bare desktop
+// A new one sweeps in from the left behind a wave (Settings.wallpaperTransition "wave":
+// the new picture masked by a wavy edge running across the screen), or crossfades with a
+// slight scale settle ("fade"), or just appears (Settings.wallpaperFade off). A double-click on the bare desktop
 // opens the wallpaper picker on that monitor.
 PanelWindow {
     id: win
@@ -44,12 +48,79 @@ PanelWindow {
             reveal();
     }
 
+    // how a new one comes in: "wave", "fade" or "none" (and the first one, at start, just shows)
+    readonly property string transition: Motion.reduceMotion || !Settings.wallpaperFade ? "none" : Settings.wallpaperTransition
+    property bool shownOnce: false
     function reveal() {
         const incoming = back;
         incoming.z = 1;
         front.z = 0;
         front = incoming;
-        enter.restart();
+        if (transition === "wave" && shownOnce) {
+            enter.stop();
+            front.opacity = 1;
+            front.scale = 1;
+            wave = 0;
+            sweep.restart();
+        } else {
+            sweep.stop();
+            wave = 1;
+            if (!shownOnce) {
+                front.opacity = 1;
+                front.scale = 1;
+                freeBack();
+            } else {
+                enter.restart();
+            }
+        }
+        shownOnce = true;
+    }
+    // the old picture, once the new one covers the screen
+    function freeBack() {
+        if (back.path !== source && back.path !== Wallpapers.currentStill) {
+            back.path = "";
+            back.source = "";
+        }
+    }
+
+    // ---- the wave: 0 → 1 as the wavy edge crosses the screen ----
+    property real wave: 1
+    readonly property bool waving: wave < 1
+    readonly property real waveAmp: 46
+    readonly property real waveLength: 340
+    // what's already in: everything left of a wavy edge that travels right, rippling as it goes
+    readonly property var wavePoints: {
+        const pts = [Qt.point(-10, -10)];
+        const H = height, A = waveAmp, L = waveLength;
+        const edge = wave * (width + 2 * A + 40) - A;
+        for (let y = -10; y <= H + 10; y += 12)
+            pts.push(Qt.point(edge + A * Math.sin(y / L * Math.PI * 2 + wave * 7), y));
+        pts.push(Qt.point(-10, H + 10));
+        return pts;
+    }
+    NumberAnimation {
+        id: sweep
+        target: win
+        property: "wave"
+        from: 0
+        to: 1
+        duration: 1300
+        easing.type: Easing.InOutCubic
+        onFinished: win.freeBack()
+    }
+    Item {
+        id: waveMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        Shape {
+            anchors.fill: parent
+            ShapePath {
+                fillColor: "white"
+                strokeWidth: -1
+                PathPolyline { path: win.wavePoints }
+            }
+        }
     }
 
     function onImageReady(img) {
@@ -77,7 +148,7 @@ PanelWindow {
     Loader {
         anchors.fill: parent
         z: 3
-        active: win.video
+        active: win.video && VideoWallpaper.checked && !VideoWallpaper.available // (mpvpaper plays it, outside the shell, when it can)
         source: "VideoLayer.qml"
         onLoaded: item.path = Qt.binding(() => win.source)
     }
@@ -113,16 +184,20 @@ PanelWindow {
         }
 
         // Free the old image once the new one covers the screen.
-        onFinished: {
-            if (win.back.path !== win.source) {
-                win.back.path = "";
-                win.back.source = "";
-            }
-        }
+        onFinished: win.freeBack()
     }
 
     component WallpaperImage: Image {
+        id: wimg
         property string path: ""
+        // while the wave sweeps it in, only what's left of the edge shows (a soft edge)
+        layer.enabled: win.waving && win.front === wimg
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: waveMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 0.25
+        }
         anchors.fill: parent
         opacity: 0
         fillMode: Image.PreserveAspectCrop

@@ -79,7 +79,8 @@ SatellitePill {
         },
         Icon {
             anchors.centerIn: parent
-            code: Agents.finished?.error ? 0xF0026 : 0xF012C // alert / check
+            // (the racing details, Geist: the chequered flag, the turn is over)
+            code: Agents.finished?.error ? 0xF0026 : Appearance.racing ? 0xF023C : 0xF012C // alert / flag-checkered / check
             font.pixelSize: 11
             color: Agents.finished?.error ? Appearance.m3.error : Appearance.m3.primaryFg
             opacity: root.done ? 1 : 0

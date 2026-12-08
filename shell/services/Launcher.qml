@@ -158,6 +158,7 @@ Singleton {
         if (!e)
             return;
         const cmd = e.command && e.command.length ? e.command : ["sh", "-c", e.execString];
+        console.info("launcher: open", e.id, JSON.stringify(cmd)); // (a trace when an app seems not to open)
         Niri.action("Spawn", { command: e.runInTerminal ? [terminal, "-e"].concat(cmd) : cmd });
         const u = Object.assign({}, usage);
         u[e.id] = (u[e.id] ?? 0) + 1;

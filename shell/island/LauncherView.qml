@@ -259,6 +259,41 @@ Item {
                     return;
                 }
                 switch (event.key) {
+                // → opens: the app, or (behind "/") the category on the row; only with the
+                // cursor at the end of the text, so it still moves through what you typed
+                case Qt.Key_Right: {
+                    if (search.cursorPosition < search.text.length || root.answerLit)
+                        return;
+                    const e = root.results[list.currentIndex];
+                    if (!e)
+                        return;
+                    if (root.commanding) {
+                        if (e.fill === undefined)
+                            return;
+                        root.runRow(e);
+                    } else {
+                        root.launch(list.currentIndex);
+                    }
+                    break;
+                }
+                // ← steps back behind "/" (from a category to the list of them), and on an
+                // app opens its menu; only with the cursor at the start (of the category's
+                // argument, behind "/"), so it still moves through what you typed
+                case Qt.Key_Left: {
+                    if (root.commanding) {
+                        if (!root.module || search.cursorPosition > search.text.indexOf(" ") + 1)
+                            return;
+                        search.text = "/";
+                        break;
+                    }
+                    if (search.cursorPosition > 0 || root.answerLit)
+                        return;
+                    const e = root.results[list.currentIndex];
+                    if (!e || e.cmd)
+                        return;
+                    root.openMenu(list.currentIndex, 64, list.y + (list.currentIndex + 1) * root.rowH - list.contentY - 6);
+                    break;
+                }
                 case Qt.Key_Tab:
                     // on a module's row, Tab opens it like Enter
                     if (root.commanding && root.results[list.currentIndex]?.fill !== undefined) {
@@ -266,19 +301,29 @@ Item {
                         break;
                     }
                     // fall through: down
+                // the list wraps round: down from the last goes to the first (the answer,
+                // when there is one), up from the first to the last
                 case Qt.Key_Down:
                     if (root.answerLit) {
                         root.answerSelected = false; // down into the apps
+                        list.currentIndex = 0;
+                    } else if (list.currentIndex >= list.count - 1) {
+                        if (root.answer)
+                            root.answerSelected = true;
+                        list.currentIndex = 0;
                     } else {
-                        list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1);
+                        list.currentIndex = list.currentIndex + 1;
                     }
                     break;
                 case Qt.Key_Up:
                 case Qt.Key_Backtab:
                     if (root.answer && !root.answerLit && list.currentIndex === 0) {
                         root.answerSelected = true; // back up to the answer
+                    } else if (root.answerLit || list.currentIndex <= 0) {
+                        root.answerSelected = false;
+                        list.currentIndex = list.count - 1;
                     } else {
-                        list.currentIndex = Math.max(0, list.currentIndex - 1);
+                        list.currentIndex = list.currentIndex - 1;
                     }
                     break;
                 case Qt.Key_PageDown:

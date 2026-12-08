@@ -54,6 +54,7 @@ Singleton {
     property alias mediaKeepPaused: s.mediaKeepPaused // the media pill stays while paused
     // ---- wallpaper ----
     property alias wallpaperFade: s.wallpaperFade
+    property alias wallpaperTransition: s.wallpaperTransition // "wave" (left to right) | "fade" (wallpaperFade false: none at all)
     property alias videoWallpapers: s.videoWallpapers // videos in the folder can be wallpapers (they play, muted, looping)
     property alias nixosCookies: s.nixosCookies // an easter egg: every cookie becomes the NixOS snowflake
     property alias spotifyClientId: s.spotifyClientId // the Client ID of the user's own Spotify app (services/Spotify.qml)
@@ -140,6 +141,7 @@ Singleton {
         islandBorder = true;
         mediaKeepPaused = true;
         wallpaperFade = true;
+        wallpaperTransition = "wave";
         videoWallpapers = false;
         nixosCookies = false;
         designStyle = "pulsar";
@@ -204,6 +206,7 @@ Singleton {
             property bool islandBorder: true
             property bool mediaKeepPaused: true
             property bool wallpaperFade: true
+            property string wallpaperTransition: "wave"
             property bool videoWallpapers: false
             property bool nixosCookies: false
             property string spotifyClientId: ""

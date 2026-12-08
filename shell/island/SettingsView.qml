@@ -5,39 +5,62 @@ import qs.config
 import qs.components
 import qs.services
 
-// The settings app, opened from the cog in the control center's calendar corner
-// (or `pulsar call settings`). A list of pages on the left, the page on the right;
-// every change applies at once and is saved (config/Settings.qml → settings.json).
+// The settings app (after Umbra's, in its own floating window: island/SettingsWindow.qml),
+// with the technical-drawing touches of references/design/: a faint dot grid behind
+// everything with crosshair marks in its corners, small mono captions ("01 / LOOK & FEEL")
+// over big titles, hairline borders and plenty of room.
+//  - left, a card: who you are (your Spotify picture, else your initial), the pages in
+//    sections, the one open on a light pill; "saved as you go" at its foot
+//  - top: a search that narrows the page's rows, and ×
+//  - the page: a caption, the title, a line under it; on the pages that change how
+//    things look, a live preview: your wallpaper with a little notch on it, under the
+//    dot grid, with corner marks and the monitor's name and size
+//  - groups: a mono caption over a card of rows, hairline rules between them
+// Every change applies at once and is saved (config/Settings.qml → settings.json).
 Item {
     id: root
 
     required property string output
+    signal closeRequested
 
     property string page: "general"
-    readonly property var pages: [
-        { key: "general", label: "General", code: 0xF062E },        // tune
-        { key: "island", label: "Island", code: 0xF10A9 },          // dock-top
-        { key: "workspaces", label: "Workspaces", code: 0xF0570 }, // view-grid
-        { key: "motion", label: "Motion", code: 0xF046E },          // run-fast
-        { key: "notifications", label: "Notifications", code: 0xF009A },
-        { key: "media", label: "Media", code: 0xF075A },            // music
-        { key: "launcher", label: "Launcher", code: 0xF003B },      // apps
-        { key: "wallpaper", label: "Wallpaper", code: 0xF02E9 },    // image
-        { key: "agents", label: "Agents", code: 0xF0674 },          // sparkles
-        // pages with nothing working yet: listed as "soon"
-        { key: "display", label: "Display", code: 0xF0379, soon: true }, // monitor
-        { key: "power", label: "Power & idle", code: 0xF0425, soon: true },
-        { key: "shortcuts", label: "Shortcuts", code: 0xF030C, soon: true }, // keyboard
-        { key: "about", label: "About", code: 0xF02FC }             // information
-    ]
-    readonly property int sideW: 176
+    property string query: "" // the search: rows whose title or help match it
+    readonly property int sideW: 236
     readonly property int gap: 14
 
-    implicitWidth: 760
-    implicitHeight: 500
+    readonly property var pages: [
+        { key: "general", label: "General", code: 0xF062E, section: "Look & feel" },        // tune
+        { key: "island", label: "Island", code: 0xF10A9, section: "Look & feel" },          // dock-top
+        { key: "motion", label: "Motion", code: 0xF046E, section: "Look & feel" },          // run-fast
+        { key: "wallpaper", label: "Wallpaper", code: 0xF02E9, section: "Look & feel" },    // image
+        { key: "workspaces", label: "Workspaces", code: 0xF0570, section: "Shell" },        // view-grid
+        { key: "notifications", label: "Notifications", code: 0xF009A, section: "Shell" },
+        { key: "media", label: "Media", code: 0xF075A, section: "Shell" },                  // music
+        { key: "launcher", label: "Launcher", code: 0xF003B, section: "Shell" },            // apps
+        { key: "agents", label: "Agents", code: 0xF0674, section: "Shell" },                // sparkles
+        // pages with nothing working yet: listed as "soon"
+        { key: "display", label: "Display", code: 0xF0379, section: "System", soon: true }, // monitor
+        { key: "power", label: "Power & idle", code: 0xF0425, section: "System", soon: true },
+        { key: "shortcuts", label: "Shortcuts", code: 0xF030C, section: "System", soon: true }, // keyboard
+        { key: "about", label: "About", code: 0xF02FC, section: "" }                        // information
+    ]
+    readonly property var current: pages.find(p => p.key === page) ?? pages[0]
+    readonly property int currentIndex: pages.indexOf(current)
+
+    implicitWidth: 1120
+    implicitHeight: 740
+
+    focus: true
+    Keys.onEscapePressed: {
+        if (root.query !== "")
+            root.query = "";
+        else
+            root.closeRequested();
+    }
 
     onPageChanged: {
         flick.contentY = 0;
+        query = "";
         // signed in elsewhere meanwhile (another copy, a terminal): find out
         if (page === "media" && !Spotify.connected && !Spotify.signingIn)
             Spotify.refreshProfile();
@@ -47,12 +70,12 @@ Item {
         wsOutput = output;
     }
 
-    // a page asked for from outside (the launcher's ">settings" rows)
+    // a page asked for from outside (the launcher's "/settings" rows)
     Connections {
         target: ShellState
         function onSettingsPageChanged() {
             if (ShellState.settingsPage !== "")
-                root.page = ShellState.settingsPage; // (each monitor's settings app takes it; not cleared here)
+                root.page = ShellState.settingsPage;
         }
     }
 
@@ -61,70 +84,269 @@ Item {
     readonly property var monitors: Quickshell.screens.map(s => s.name)
     property string wsOutput: output
 
-    // ================= the pages list =================
-    Column {
-        id: side
-        width: root.sideW
-        spacing: 2
+    // ================= the ground: a faint dot grid, crosshairs in the corners =================
+    DotGrid {
+        anchors.fill: parent
+    }
+    CornerMarks {
+        anchors.fill: parent
+        anchors.margins: 6
+    }
 
-        Row {
-            spacing: 10
-            bottomPadding: 8
-            BackButton {
+    // ================= left: who, and the pages =================
+    Rectangle {
+        id: side
+        x: 16
+        y: 16
+        width: root.sideW
+        height: parent.height - 32
+        radius: Appearance.corner(20)
+        color: Appearance.m3.surfaceContainer
+        border.width: 1
+        border.color: Appearance.m3.outlineVariant
+
+        // you: your Spotify picture (else your initial), your name, the version
+        Item {
+            id: you
+            x: 12
+            y: 12
+            width: parent.width - 24
+            height: 52
+            Rectangle {
+                id: avatar
                 anchors.verticalCenter: parent.verticalCenter
-                output: root.output
+                width: 36
+                height: 36
+                radius: 18
+                color: Appearance.m3.surfaceContainerHighest
+                clip: true
+                StyledText {
+                    anchors.centerIn: parent
+                    visible: !face.visible
+                    text: root.userName.charAt(0).toUpperCase()
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
+                ClippingRectangle {
+                    id: face
+                    anchors.fill: parent
+                    radius: 18
+                    visible: (Spotify.profile?.image ?? "") !== ""
+                    color: "transparent"
+                    Image {
+                        anchors.fill: parent
+                        source: Spotify.profile?.image ?? ""
+                        sourceSize: Qt.size(72, 72)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                }
             }
-            StyledText {
+            Column {
+                anchors.left: avatar.right
+                anchors.leftMargin: 10
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Settings"
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
+                spacing: 1
+                StyledText {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: root.userName
+                    font.weight: Font.DemiBold
+                }
+                StyledText {
+                    text: "Pulsar " + Version.version
+                    font.family: Appearance.font.mono
+                    font.pixelSize: 11
+                    color: Appearance.m3.outline
+                }
+            }
+        }
+        Rectangle {
+            id: youRule
+            anchors.top: you.bottom
+            anchors.topMargin: 10
+            x: 12
+            width: parent.width - 24
+            height: 1
+            color: Appearance.m3.outlineVariant
+        }
+
+        Flickable {
+            anchors.top: youRule.bottom
+            anchors.topMargin: 8
+            anchors.bottom: foot.top
+            anchors.bottomMargin: 8
+            x: 8
+            width: parent.width - 16
+            contentHeight: list.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: list
+                width: parent.width
+                spacing: 2
+                Repeater {
+                    model: root.pages
+                    delegate: Column {
+                        id: entryBox
+                        required property var modelData
+                        required property int index
+                        readonly property bool opensSection: modelData.section !== "" && (index === 0 || root.pages[index - 1].section !== modelData.section)
+                        width: list.width
+                        spacing: 2
+                        // a section's caption, before its first page (a rule before About)
+                        Item {
+                            visible: entryBox.opensSection || (entryBox.modelData.section === "" && entryBox.index > 0)
+                            width: parent.width
+                            height: entryBox.opensSection ? 30 : 13
+                            Caps {
+                                visible: entryBox.opensSection
+                                x: 10
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 6
+                                text: entryBox.modelData.section
+                            }
+                            Rectangle {
+                                visible: !entryBox.opensSection
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: 4
+                                width: parent.width - 8
+                                height: 1
+                                color: Appearance.m3.outlineVariant
+                            }
+                        }
+                        MouseArea {
+                            id: entry
+                            readonly property bool selected: root.page === entryBox.modelData.key
+                            width: parent.width
+                            height: 34
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.page = entryBox.modelData.key
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Appearance.round(height)
+                                color: entry.selected ? Appearance.m3.primary
+                                    : entry.containsMouse ? Appearance.m3.surfaceContainerHigh : "transparent"
+                                Behavior on color { ColorAnimation { duration: Motion.fade } }
+                            }
+                            Icon {
+                                id: entryIcon
+                                x: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                code: entryBox.modelData.code
+                                font.pixelSize: 15
+                                color: entry.selected ? Appearance.m3.primaryFg : Appearance.m3.surfaceVariantFg
+                            }
+                            StyledText {
+                                anchors.left: entryIcon.right
+                                anchors.leftMargin: 11
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: entryBox.modelData.label
+                                font.weight: entry.selected ? Font.Medium : Font.Normal
+                                color: entry.selected ? Appearance.m3.primaryFg : Appearance.m3.surfaceFg
+                            }
+                            SoonTag {
+                                visible: entryBox.modelData.soon ?? false
+                                anchors.right: parent.right
+                                anchors.rightMargin: (parent.height - height) / 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                lit: entry.selected
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        Repeater {
-            model: root.pages
-            delegate: MouseArea {
-                id: entry
-                required property var modelData
-                readonly property bool selected: root.page === modelData.key
-                width: side.width
-                height: 34
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.page = modelData.key
+        // the foot: nothing to save by hand
+        Row {
+            id: foot
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 14
+            x: 16
+            spacing: 7
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 6
+                height: 6
+                radius: 3
+                color: Appearance.m3.primary
+            }
+            Caps {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Saved as you go"
+            }
+        }
+    }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Appearance.round(height)
-                    color: entry.selected ? Appearance.m3.primary
-                        : entry.containsMouse ? Appearance.m3.surfaceContainerHigh : "transparent"
-                    Behavior on color { ColorAnimation { duration: Motion.fade } }
-                }
-                Icon {
-                    id: entryIcon
-                    x: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    code: entry.modelData.code
-                    font.pixelSize: 16
-                    color: entry.selected ? Appearance.m3.primaryFg : Appearance.m3.surfaceVariantFg
+    // your name: the Spotify one when signed in, else the system's
+    readonly property string userName: Spotify.profile?.name || Quickshell.env("USER") || "You"
+
+    // ================= top: search the page, close =================
+    Item {
+        id: topBar
+        anchors.left: side.right
+        anchors.leftMargin: 20
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        y: 16
+        height: 38
+
+        Rectangle {
+            width: Math.min(360, parent.width - 60)
+            height: parent.height
+            radius: Appearance.round(height)
+            color: Appearance.m3.surfaceContainer
+            border.width: 1
+            border.color: search.activeFocus ? Appearance.m3.outline : Appearance.m3.outlineVariant
+            Icon {
+                id: searchIcon
+                x: 14
+                anchors.verticalCenter: parent.verticalCenter
+                code: 0xF0349 // magnify
+                font.pixelSize: 14
+                color: Appearance.m3.outline
+            }
+            TextInput {
+                id: search
+                anchors.left: searchIcon.right
+                anchors.leftMargin: 10
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.query
+                onTextEdited: root.query = text
+                color: Appearance.m3.surfaceFg
+                selectionColor: Appearance.m3.primary
+                selectedTextColor: Appearance.m3.primaryFg
+                font.family: Appearance.font.family
+                font.pixelSize: 13
+                clip: true
+                Keys.onEscapePressed: event => {
+                    if (root.query !== "") {
+                        root.query = "";
+                        event.accepted = true;
+                    } else {
+                        event.accepted = false;
+                    }
                 }
                 StyledText {
-                    anchors.left: entryIcon.right
-                    anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    text: entry.modelData.label
-                    font.weight: entry.selected ? Font.Medium : Font.Normal
-                    color: entry.selected ? Appearance.m3.primaryFg : Appearance.m3.surfaceFg
-                }
-                SoonTag {
-                    visible: entry.modelData.soon ?? false
-                    anchors.right: parent.right
-                    anchors.rightMargin: (parent.height - height) / 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    lit: entry.selected
+                    visible: search.text === ""
+                    text: "Search this page…"
+                    color: Appearance.m3.outline
+                    font: search.font
                 }
             }
+        }
+        CircleButton {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            size: 34
+            code: 0xF0156 // close
+            onClicked: root.closeRequested()
         }
     }
 
@@ -132,11 +354,14 @@ Item {
     Flickable {
         id: flick
         anchors.left: side.right
-        anchors.leftMargin: root.gap + 6
+        anchors.leftMargin: 20
         anchors.right: parent.right
-        anchors.top: parent.top
+        anchors.rightMargin: 16
+        anchors.top: topBar.bottom
+        anchors.topMargin: 18
         anchors.bottom: parent.bottom
-        contentHeight: pageCol.implicitHeight
+        anchors.bottomMargin: 16
+        contentHeight: pageCol.implicitHeight + 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
@@ -148,30 +373,37 @@ Item {
             // ---------------- general ----------------
             Page {
                 key: "general"
+                preview: true
                 title: "General"
                 subtitle: "How Pulsar looks and behaves"
                 Group {
                     title: "Look"
                     // the design style: Pulsar's own shapes, or a trial of Vercel's Geist
-                    SRow {
+                    ChoiceRow {
                         title: "Design style"
-                        hint: Appearance.geist ? "Vercel's Geist: its grays, small corners, circles, blue for what's on" : "Pulsar's pills, cookies and round cards"
-                        Segmented {
-                            current: Settings.designStyle
-                            model: [{ key: "pulsar", label: "Pulsar" }, { key: "geist", label: "Geist" }]
-                            onPicked: k => Settings.designStyle = k
-                        }
+                        hint: "The shapes and the palette of the whole shell"
+                        current: Appearance.geist ? "geist" : "pulsar" // (a style since removed reads as Pulsar)
+                        options: [
+                            { key: "pulsar", label: "Pulsar", hint: "Pills, cookies and round cards", shape: "pill" },
+                            { key: "geist", label: "Geist", hint: "Vercel's grays, small corners, racing details", shape: "square" }
+                        ]
+                        onPicked: k => Settings.designStyle = k
                     }
-                    SRow {
+                    ChoiceRow {
                         enabled: !Appearance.geist
                         opacity: enabled ? 1 : 0.4
                         title: "Colors"
-                        hint: "Tracing's black, or matugen's palette from your wallpaper"
-                        Segmented {
-                            current: Appearance.theme
-                            model: [{ key: "tracing", label: "Tracing" }, { key: "matugen", label: "Matugen" }]
-                            onPicked: k => Appearance.theme = k
-                        }
+                        hint: Appearance.geist ? "Geist brings its own palette" : "The shell's palette (and your apps', with \"Color the desktop too\")"
+                        current: Appearance.theme
+                        options: [
+                            { key: "tracing", label: "Tracing", hint: "Black ground, monochrome, hues only for meaning",
+                                swatches: ["#000000", "#171717", "#2e2e2e", "#ababab", "#e8e8e8"] },
+                            { key: "matugen", label: "Matugen", hint: "A palette from your wallpaper",
+                                swatches: Appearance.wallpaperPalette
+                                    ? [Appearance.wallpaperPalette.surfaceContainer, Appearance.wallpaperPalette.primaryContainer, Appearance.wallpaperPalette.primary, Appearance.wallpaperPalette.secondary, Appearance.wallpaperPalette.tertiary]
+                                    : ["#1d1b20", "#4f378b", "#d0bcff", "#ccc2dc", "#efb8c8"] }
+                        ]
+                        onPicked: k => Appearance.theme = k
                     }
                     // the wallpaper palette (shell and apps alike); only meaningful in that theme
                     SRow {
@@ -223,13 +455,15 @@ Item {
                 }
                 Group {
                     title: "Clock"
-                    SRow {
-                        title: "24-hour clock"
-                        hint: Appearance.locale.toString(new Date(), Settings.timeFormat) + " in the notch"
-                        Toggle {
-                            checked: Settings.clock24h
-                            onToggled: Settings.clock24h = !Settings.clock24h
-                        }
+                    ChoiceRow {
+                        title: "Time format"
+                        hint: "In the notch, the control center and the lock screen"
+                        current: Settings.clock24h ? "24" : "12"
+                        options: [
+                            { key: "24", label: "24-hour", hint: "Through the day", sample: Appearance.locale.toString(new Date(), "HH:mm") },
+                            { key: "12", label: "12-hour", hint: "With AM and PM", sample: Appearance.locale.toString(new Date(), "h:mm AP") }
+                        ]
+                        onPicked: k => Settings.clock24h = k === "24"
                     }
                     SRow {
                         title: "Week starts on"
@@ -299,6 +533,7 @@ Item {
             // ---------------- island ----------------
             Page {
                 key: "island"
+                preview: true
                 title: "Island"
                 subtitle: "The notch and the pills beside it"
                 Group {
@@ -737,6 +972,7 @@ Item {
             // ---------------- wallpaper ----------------
             Page {
                 key: "wallpaper"
+                preview: true
                 title: "Wallpaper"
                 subtitle: Wallpapers.current.split("/").pop() || "None chosen yet"
                 ClippingRectangle {
@@ -768,11 +1004,18 @@ Item {
                         }
                     }
                     SRow {
-                        title: "Crossfade"
-                        hint: "A new wallpaper fades in over the old one"
-                        Toggle {
-                            checked: Settings.wallpaperFade
-                            onToggled: Settings.wallpaperFade = !Settings.wallpaperFade
+                        title: "Transition"
+                        hint: !Settings.wallpaperFade ? "A new wallpaper just appears"
+                            : Settings.wallpaperTransition === "fade" ? "A new wallpaper fades in over the old one"
+                            : "A new wallpaper sweeps in from the left, on a wave"
+                        Segmented {
+                            current: !Settings.wallpaperFade ? "none" : Settings.wallpaperTransition
+                            model: [{ key: "wave", label: "Wave" }, { key: "fade", label: "Fade" }, { key: "none", label: "None" }]
+                            onPicked: k => {
+                                Settings.wallpaperFade = k !== "none";
+                                if (k !== "none")
+                                    Settings.wallpaperTransition = k;
+                            }
                         }
                     }
                     SRow {
@@ -989,57 +1232,73 @@ Item {
 
     // ================= building blocks =================
 
-    // a page: its header, then its groups; only the chosen one shows
+    // a page: a caption ("02 / ISLAND"), the title and its line, a live preview on the
+    // pages that change how things look, then its groups; only the chosen one shows
     component Page: Column {
         id: pg
         property string key
         property string title
         property string subtitle
+        property bool preview: false
         default property alias body: inner.data
         visible: root.page === key
         width: parent.width
-        spacing: 14
+        spacing: 18
         Column {
-            spacing: 3
+            spacing: 6
+            StyledText {
+                text: String(root.currentIndex + 1).padStart(2, "0") + " / " + (root.current.section || "Pulsar").toUpperCase() + " / " + pg.title.toUpperCase()
+                font.family: Appearance.font.mono
+                font.pixelSize: 10
+                font.letterSpacing: 1.2
+                color: Appearance.m3.outline
+            }
             StyledText {
                 text: pg.title
-                font.pixelSize: 20
+                font.pixelSize: 30
                 font.weight: Font.DemiBold
+                font.letterSpacing: -0.6
             }
-            Caps {
+            StyledText {
                 visible: text !== ""
                 text: pg.subtitle
+                color: Appearance.m3.surfaceVariantFg
             }
+        }
+        PreviewBanner {
+            visible: pg.preview
+            width: parent.width
         }
         Column {
             id: inner
             width: parent.width
-            spacing: 14
+            spacing: 18
         }
     }
 
-    // a titled card of rows
+    // a titled card of rows: a mono caption, the rows with hairline rules between them
     component Group: Column {
         id: grp
         property string title
         default property alias rows: list.data
         width: parent.width
-        spacing: 7
-        Caps {
-            x: 4
-            text: grp.title
+        spacing: 8
+        StyledText {
+            x: 2
+            text: "— " + grp.title.toUpperCase()
+            font.family: Appearance.font.mono
+            font.pixelSize: 10
+            font.letterSpacing: 1.2
+            color: Appearance.m3.outline
         }
         Rectangle {
             width: parent.width
             height: list.implicitHeight
-            // concentric with every control: a row's control sits as far from the side as
-            // from the row's top (computed), and 27 = a 34 px pill's 17 + its 10 px gap
-            // = a toggle's 12 + its 15 px gap
-            radius: Appearance.corner(27)
+            radius: Appearance.corner(20)
             color: Appearance.m3.surfaceContainer
-            // a fine border, as Geist draws its cards
-            border.width: Appearance.geist ? 1 : 0
+            border.width: 1
             border.color: Appearance.m3.outlineVariant
+            clip: true
             Column {
                 id: list
                 width: parent.width
@@ -1047,7 +1306,8 @@ Item {
         }
     }
 
-    // a setting: its name and a line of help, the control on the right
+    // a setting: its name and a line of help, the control on the right; folds away
+    // while the search doesn't match it
     component SRow: Item {
         id: sr
         property string title
@@ -1056,12 +1316,15 @@ Item {
         property string iconSource: "" // an app icon before the title (the hidden apps)
         property var badge: null // a source mark before the control (the hidden apps; Launcher.badgeOf)
         default property alias control: slot.data
+        readonly property bool matches: root.query === "" || (title + " " + hint).toLowerCase().includes(root.query.toLowerCase())
         width: parent.width
-        height: 54
+        height: matches ? 60 : 0
+        clip: true
+        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         IconImage {
             id: rowIcon
             visible: sr.iconSource !== ""
-            x: 16
+            x: 18
             anchors.verticalCenter: parent.verticalCenter
             implicitSize: 24
             source: sr.iconSource
@@ -1069,11 +1332,11 @@ Item {
         }
         Column {
             anchors.left: parent.left
-            anchors.leftMargin: rowIcon.visible ? 16 + 24 + 12 : 16
+            anchors.leftMargin: rowIcon.visible ? 18 + 24 + 12 : 18
             anchors.right: slot.left
-            anchors.rightMargin: 12
+            anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: 3
             opacity: sr.soon ? 0.5 : 1
             StyledText {
                 text: sr.title
@@ -1091,7 +1354,7 @@ Item {
         Row {
             id: slot
             anchors.right: parent.right
-            anchors.rightMargin: (sr.height - height) / 2
+            anchors.rightMargin: (60 - height) / 2
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             SourceBadge {
@@ -1102,6 +1365,305 @@ Item {
             SoonTag {
                 visible: sr.soon
                 anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        // a hairline under each row (the card's own edge hides the last one's)
+        Rectangle {
+            anchors.bottom: parent.bottom
+            x: 18
+            width: parent.width - 36
+            height: 1
+            color: Appearance.m3.outlineVariant
+            opacity: 0.6
+        }
+    }
+
+    // a choice shown as big cards (after Umbra's): the title and help above, a card per
+    // option with its name, a line, and a sample of it (a shape, colours or some text);
+    // the chosen one outlined and ticked. Options: [{ key, label, hint, sample?,
+    // swatches?: [colours], shape?: "pill" | "square" }]
+    component ChoiceRow: Item {
+        id: cr
+        property string title
+        property string hint
+        property var options: []
+        property string current
+        signal picked(string key)
+        readonly property bool matches: root.query === "" || (title + " " + hint).toLowerCase().includes(root.query.toLowerCase())
+        width: parent.width
+        height: matches ? head.implicitHeight + 16 + 96 + 18 + 12 : 0
+        clip: true
+        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Column {
+            id: head
+            x: 18
+            y: 14
+            width: parent.width - 36
+            spacing: 3
+            StyledText {
+                text: cr.title
+                font.weight: Font.Medium
+            }
+            StyledText {
+                visible: text !== ""
+                width: parent.width
+                elide: Text.ElideRight
+                text: cr.hint
+                font.pixelSize: Appearance.font.small
+                color: Appearance.m3.outline
+            }
+        }
+        Row {
+            id: cards
+            x: 18
+            anchors.top: head.bottom
+            anchors.topMargin: 14
+            width: parent.width - 36
+            spacing: 10
+            Repeater {
+                model: cr.options
+                delegate: MouseArea {
+                    id: card
+                    required property var modelData
+                    readonly property bool chosen: cr.current === modelData.key
+                    width: (cards.width - cards.spacing * (cr.options.length - 1)) / cr.options.length
+                    height: 96
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: cr.picked(modelData.key)
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Appearance.corner(14)
+                        color: card.chosen ? Appearance.m3.surfaceContainerHighest
+                            : card.containsMouse ? Appearance.m3.surfaceContainerHigh : Appearance.m3.surfaceContainerLow
+                        border.width: card.chosen ? 1.5 : 1
+                        border.color: card.chosen ? Appearance.m3.primary : Appearance.m3.outlineVariant
+                        Behavior on color { ColorAnimation { duration: Motion.fade } }
+                    }
+                    // the sample, top left
+                    Item {
+                        x: 14
+                        y: 14
+                        width: parent.width - 28
+                        height: 26
+                        StyledText {
+                            visible: (card.modelData.sample ?? "") !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: card.modelData.sample ?? ""
+                            font.pixelSize: 20
+                            font.weight: Font.DemiBold
+                        }
+                        Row {
+                            visible: (card.modelData.swatches ?? []).length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 5
+                            Repeater {
+                                model: card.modelData.swatches ?? []
+                                Rectangle {
+                                    required property var modelData
+                                    width: 20
+                                    height: 20
+                                    radius: 10
+                                    color: modelData
+                                    border.width: 1
+                                    border.color: Appearance.m3.outlineVariant
+                                }
+                            }
+                        }
+                        // a shape's sample: a little notch-and-control in that style
+                        Row {
+                            visible: (card.modelData.shape ?? "") !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+                            Rectangle {
+                                width: 46
+                                height: 22
+                                radius: card.modelData.shape === "square" ? 5 : 11
+                                color: Appearance.m3.primary
+                            }
+                            Rectangle {
+                                width: 22
+                                height: 22
+                                radius: card.modelData.shape === "square" ? 5 : 11
+                                color: "transparent"
+                                border.width: 1.5
+                                border.color: Appearance.m3.outline
+                            }
+                        }
+                    }
+                    // the tick
+                    Rectangle {
+                        visible: card.chosen
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        y: 12
+                        width: 20
+                        height: 20
+                        radius: 10
+                        color: Appearance.m3.primary
+                        Icon {
+                            anchors.centerIn: parent
+                            code: 0xF012C // check
+                            font.pixelSize: 12
+                            color: Appearance.m3.primaryFg
+                        }
+                    }
+                    Column {
+                        x: 14
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 12
+                        width: parent.width - 28
+                        spacing: 1
+                        StyledText {
+                            text: card.modelData.label
+                            font.weight: Font.Medium
+                        }
+                        StyledText {
+                            visible: text !== ""
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: card.modelData.hint ?? ""
+                            font.pixelSize: Appearance.font.small
+                            color: Appearance.m3.outline
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            x: 18
+            width: parent.width - 36
+            height: 1
+            color: Appearance.m3.outlineVariant
+            opacity: 0.6
+        }
+    }
+
+    // the live preview: your wallpaper with a little notch on it, under the dot grid,
+    // crosshairs in its corners and the monitor written along its edge
+    component PreviewBanner: ClippingRectangle {
+        id: pv
+        height: 168
+        radius: Appearance.corner(20)
+        color: Appearance.m3.surfaceContainer
+        border.width: 1
+        border.color: Appearance.m3.outlineVariant
+        readonly property var screen: Quickshell.screens.find(s => s.name === root.output) ?? Quickshell.screens[0]
+        Image {
+            anchors.fill: parent
+            source: Wallpapers.toUrl(Wallpapers.currentStill)
+            sourceSize.width: 900
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            opacity: 0.85
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.alpha("#000000", 0.25) }
+                GradientStop { position: 1; color: Qt.alpha("#000000", 0.6) }
+            }
+        }
+        DotGrid {
+            anchors.fill: parent
+            dotOpacity: 0.22
+        }
+        CornerMarks {
+            anchors.fill: parent
+            anchors.margins: 10
+        }
+        // the notch, as it looks now
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: -1
+            width: 188
+            height: 30
+            radius: Appearance.island.compactRadius * 0.8
+            color: Appearance.m3.surfaceContainerLowest
+            border.width: Appearance.bar.border
+            border.color: Appearance.color.border
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 5
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: index === 1 ? 9 : 4
+                        height: width
+                        radius: width / 2
+                        color: index === 1 ? Appearance.m3.primary : Appearance.m3.outline
+                    }
+                }
+            }
+            StyledText {
+                anchors.centerIn: parent
+                text: Appearance.locale.toString(new Date(), Settings.timeFormat)
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+        }
+        StyledText {
+            x: 18
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 14
+            text: "PREVIEW · LIVE"
+            font.family: Appearance.font.mono
+            font.pixelSize: 10
+            font.letterSpacing: 1.2
+            color: Qt.alpha("#ffffff", 0.75)
+        }
+        StyledText {
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 14
+            text: (pv.screen?.name ?? "") + " / " + (pv.screen?.width ?? 0) + "×" + (pv.screen?.height ?? 0)
+            font.family: Appearance.font.mono
+            font.pixelSize: 10
+            font.letterSpacing: 1.2
+            color: Qt.alpha("#ffffff", 0.75)
+        }
+    }
+
+    // a faint grid of dots (the moodboard's technical paper)
+    component DotGrid: Canvas {
+        id: dg
+        property real step: 22
+        property real dotOpacity: 0.1
+        property color dotColor: Appearance.m3.surfaceFg
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onDotColorChanged: requestPaint()
+        onPaint: {
+            const c = getContext("2d");
+            c.reset();
+            c.fillStyle = Qt.alpha(dotColor, dotOpacity);
+            for (let x = step / 2; x < width; x += step)
+                for (let y = step / 2; y < height; y += step)
+                    c.fillRect(Math.round(x), Math.round(y), 1.5, 1.5);
+        }
+    }
+
+    // crosshairs in the four corners, as on a technical drawing
+    component CornerMarks: Item {
+        id: cm
+        property real size: 10
+        property color markColor: Qt.alpha(Appearance.m3.surfaceFg, 0.35)
+        Repeater {
+            model: 4
+            Item {
+                required property int index
+                x: index % 2 === 0 ? 0 : cm.width - cm.size
+                y: index < 2 ? 0 : cm.height - cm.size
+                width: cm.size
+                height: cm.size
+                Rectangle { anchors.centerIn: parent; width: cm.size; height: 1; color: cm.markColor }
+                Rectangle { anchors.centerIn: parent; width: 1; height: cm.size; color: cm.markColor }
             }
         }
     }

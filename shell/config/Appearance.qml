@@ -63,6 +63,18 @@ Singleton {
             outline: "#8f8f8f", outlineVariant: "#2e2e2e"
         })
     readonly property color geistBlue: "#0070f3"
+    // the racing details (the user's passions, F1 and WEC), part of the Geist style: start
+    // lights in the timer's last seconds, timing-screen colours on the stopwatch's laps,
+    // the chequered flag when an agent's turn is over
+    readonly property bool racing: geist
+    // timing screens' colours: purple = best of all, green = a personal best (better than
+    // before), yellow = slower; and the start lights' red
+    readonly property QtObject timing: QtObject {
+        readonly property color best: "#b04aff"
+        readonly property color better: "#2ecc5e"
+        readonly property color slower: "#f2c230"
+        readonly property color lights: "#ff2b2b"
+    }
 
     // The wallpaper's palette as matugen made it for the desktop's apps too
     // (services/SystemColors.qml writes it; same roles, snake_case → camelCase), so the

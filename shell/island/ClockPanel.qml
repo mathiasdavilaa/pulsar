@@ -310,21 +310,45 @@ Item {
                         Repeater {
                             model: Timers.laps.slice(0, 3)
                             delegate: Row {
+                                id: lapRow
                                 required property var modelData
                                 required property int index
+                                // the racing details (Geist) read laps like a timing screen:
+                                // each lap's own time, purple for the best of all, green when it
+                                // beat the lap before, yellow when it was slower
+                                readonly property real own: modelData - (Timers.laps[index + 1] ?? 0)
+                                readonly property real before: index + 1 < Timers.laps.length ? Timers.laps[index + 1] - (Timers.laps[index + 2] ?? 0) : -1
+                                readonly property real best: Math.min(...Timers.laps.map((t, i) => t - (Timers.laps[i + 1] ?? 0)))
+                                readonly property color sector: Timers.laps.length > 1 && own <= best ? Appearance.timing.best
+                                    : before >= 0 && own < before ? Appearance.timing.better
+                                    : before >= 0 ? Appearance.timing.slower : Appearance.m3.outline
                                 width: parent.width
+                                Rectangle {
+                                    visible: Appearance.racing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 3
+                                    height: 11
+                                    radius: 1
+                                    color: lapRow.sector
+                                }
+                                Item {
+                                    visible: Appearance.racing
+                                    width: 8
+                                    height: 1
+                                }
                                 StyledText {
-                                    width: parent.width - lapTime.width
-                                    text: "Lap " + (Timers.laps.length - index)
+                                    width: parent.width - lapTime.width - (Appearance.racing ? 11 : 0)
+                                    text: "Lap " + (Timers.laps.length - lapRow.index)
                                     font.family: Appearance.font.mono
                                     font.pixelSize: Appearance.font.small
                                     color: Appearance.m3.surfaceVariantFg
                                 }
                                 StyledText {
                                     id: lapTime
-                                    text: Timers.format(modelData, true)
+                                    text: Appearance.racing ? Timers.format(lapRow.own, true) : Timers.format(lapRow.modelData, true)
                                     font.family: Appearance.font.mono
                                     font.pixelSize: Appearance.font.small
+                                    color: Appearance.racing ? lapRow.sector : Appearance.m3.surfaceFg
                                 }
                             }
                         }

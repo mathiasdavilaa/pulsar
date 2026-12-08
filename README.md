@@ -124,7 +124,7 @@ Each one opens inside the notch, from the control center or with `pulsar call <n
 | Reminders | reminders per day; give one a time and you get notified |
 | Notifications | everything still around, grouped by app in piles like a phone's: click a pile to fan it out, "Show less" to stack it again, × to clear the app; actions, dismiss, clear all |
 | Agents | your plan limits as liquid tubes on the left; on the right the sessions at work (the project, what it's doing, how long; click one to go to its terminal), a request waiting on you, and the last turn that ended |
-| Wallpaper | pick a wallpaper from a folder (videos too, when that's on); double-click the desktop to open it |
+| Wallpaper | pick a wallpaper from a folder (videos too, when that's on: they play in mpvpaper, paused while hidden); it changes as you move through the grid (arrows or clicks), and the colors (Tracing or Matugen) are there too; double-click the desktop to open it |
 | Session | the screensaver, the lock screen, suspend, log out, restart and shut down (the last three ask for a second click) |
 
 A few details:
@@ -135,7 +135,7 @@ A few details:
 
 ### The launcher
 
-`pulsar call launcher` turns the notch into a search box over your apps. Type to filter, use ↑/↓ or Tab to move, press Enter to launch, and Esc to close (the launcher shows these at the bottom, as keycaps). Moving the mouse selects the app under it; once you press a key the keyboard leads, until the mouse moves again. The apps you use most come first.
+`pulsar call launcher` turns the notch into a search box over your apps. Type to filter, use ↑/↓ or Tab to move (the list wraps round), press Enter or → to launch, ← for an app's menu, and Esc to close (the launcher shows these at the bottom, as keycaps). Moving the mouse selects the app under it; once you press a key the keyboard leads, until the mouse moves again. The apps you use most come first.
 
 Right-click an app to **rename** it (the new name is an alias that only exists in the launcher) or to **hide** it. Hidden apps are listed in Settings → Launcher, where **Show** brings them back. A small logo on each app tells where it comes from: Flatpak, Steam, AppImage, Snap… Apps from your system's own package manager (Nix on NixOS, pacman on Arch…) get one too if you turn on "Also for … apps" in Settings → Launcher.
 
@@ -145,14 +145,10 @@ And it runs **commands**, behind `/`. Type `/` and the list shows the modules; k
 
 | Module | Subcommands |
 |---|---|
-| `/session` | Lock, Screensaver, Suspend, Log out, Restart, Shut down |
-| `/event` | type what and when: `/event tomorrow 9am Dentist`, `/event Call mom 18:30` |
-| `/timer` | 1, 5, 10, 25 min, or type a length (`5m`, `90s`, `1:30`); Pause / Reset while one runs |
-| `/pomodoro` | Start, or Skip / Stop while one runs |
+| `/session` | Lock, Screensaver, Suspend, Log out, Restart, Shut down; typing a name finds them straight from `/` (`/lo` → Lock, Log out); the last three ask for a second Enter |
+| `/time` (`/timer`, `/pomodoro`, `/event`) | a length starts a countdown (`5m`, `90s`, `1:30`); 1, 5, 10, 25 min; Pomodoro (Skip / Stop while one runs); anything else is a reminder: `/time Call mom 18:30`, `/time tomorrow 9am Dentist` |
 | `/web` (`/google`, `/g`) | type a search: it opens in your browser |
-| `/volume`, `/brightness` | Up, Down, Mute, or a level (`40`, `+10`) |
-| `/wallpaper` | Next, Previous, Random, and every picture in the folder (type part of a name) |
-| `/theme`, `/focus` | Tracing / Matugen; On / Off |
+| `/wallpaper` | opens the wallpaper picker (the colors, Tracing or Matugen, are there too) |
 | `/settings` | every settings page: it opens the settings app there |
 
 ### Pills
@@ -228,11 +224,11 @@ Pulsar can color the rest of your desktop along with itself, through [matugen](h
 
 ## Settings
 
-The cog in the control center (in the calendar's top-right corner) opens the settings, or run `pulsar call settings`. Every change applies at once and is kept.
+The cog in the control center (in the calendar's top-right corner) opens the settings in a window of their own (a normal window: niri places it like any app, and you can float it), or run `pulsar call settings`. Pages are grouped on the left, a search narrows the page you're on, and the pages that change how things look show a live preview with your wallpaper. Every change applies at once and is kept.
 
 | Page | What you can change |
 |---|---|
-| General | the design style (Pulsar, or a trial of Vercel's Geist), the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
+| General | the design style (Pulsar, or a trial of Vercel's Geist, which brings racing details), the colors (Tracing, or Matugen: a palette from your wallpaper), whether your apps follow those colors too, the 24-hour clock, the first day of the week, the terminal for terminal apps, the pomodoro's lengths |
 | Island | the notch height, its border, how soon it peeks on hover, how soon the hover peek closes when the pointer leaves (panels stay until Esc or a click outside), how many pills show at once (1–3) |
 | Workspaces | a name for each workspace position (1, 2, 3…), per monitor when you have more than one; switching to a named one shows its name on a cookie that rolls across the bottom of the screen for a second (Name on switch) |
 | Motion | the animation speed (brisk, normal, calm), or reduce motion |

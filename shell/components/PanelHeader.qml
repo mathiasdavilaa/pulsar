@@ -36,6 +36,8 @@ Item {
             StyledText {
                 text: root.title
                 font.pixelSize: 16
+                // Geist sets headings tight (−0.02em); a fixed value, never from the font itself (that loops)
+                font.letterSpacing: Appearance.geist ? -0.32 : 0
                 font.weight: Font.DemiBold
             }
             Caps {
