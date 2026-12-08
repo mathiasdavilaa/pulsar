@@ -154,18 +154,31 @@ Singleton {
 
     // ---- what a card shows (NotifCard) ----
     // the sender's picture (a contact, a site): the notification's image
+    // (or a file as its "app icon": some apps put the sender's picture there, ZapZap's
+    // contact photos, niri's screenshot; a real app icon is a name from the theme)
     function photo(n) {
-        return String(n.image ?? "");
+        if (n.image)
+            return String(n.image);
+        return isFile(n.appIcon) ? fileUrl(n.appIcon) : "";
+    }
+    function isFile(s) {
+        return /^(\/|file:\/\/)/.test(String(s ?? ""));
+    }
+    function fileUrl(s) {
+        s = String(s ?? "");
+        return s.startsWith("file://") ? s : "file://" + s.split("/").map(encodeURIComponent).join("/");
     }
     // the app's mark: for a browser's notification, the site's icon when the icon
     // set has one (the site comes as the body's first line, "web.whatsapp.com"),
-    // else the app's own icon, else its desktop entry's
+    // else the app's own icon, else its desktop entry's. Never a file: that's the
+    // sender's picture (see photo), and the corner mark showed it a second time.
     readonly property var browsers: ["firefox", "zen", "zen-beta", "chromium", "google-chrome", "brave", "vivaldi", "librewolf", "floorp"]
     function appIcon(n) {
+        Apps.revision; // (looked up again once the desktop entries have loaded)
         const site = siteIcon(n);
         if (site)
             return site;
-        if (n.appIcon)
+        if (n.appIcon && !isFile(n.appIcon))
             return Apps.iconSource(n.appIcon);
         const e = n.desktopEntry ? DesktopEntries.byId(n.desktopEntry) : DesktopEntries.heuristicLookup(n.appName ?? "");
         return e ? Apps.iconSource(e.icon) : "";
@@ -264,7 +277,7 @@ Singleton {
             k[n.id] = key;
             root.keys = k;
             // the record keeps its own copy of a file picture (see keepPicture)
-            const img = root.keepPicture(n.image, key);
+            const img = root.keepPicture(n.image || (root.isFile(n.appIcon) ? n.appIcon : ""), key);
             root.commit(root.records.concat([{
                 key: key, appName: n.appName, appIcon: n.appIcon, desktopEntry: n.desktopEntry,
                 image: img,
